@@ -1,0 +1,2327 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring Sales & Rute Fokus v3.5 — LBP, EDI Outlet & EPR</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS (xlsx) via CDN for Excel .xlsx / .xls / .csv parsing & export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#0b1120',
+                            900: '#0f172a',
+                            850: '#131c31',
+                            800: '#1e293b',
+                            700: '#334155',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .matrix-cell { transition: transform 0.12s ease, filter 0.12s ease; }
+        .matrix-cell:hover { transform: scale(1.06); filter: brightness(1.15); cursor: pointer; }
+        .dropzone-active { border-color: #38bdf8 !important; background-color: rgba(56, 189, 248, 0.08) !important; }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-navy-950 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- TOP HEADER BAR (NAVY #0f172a)              -->
+    <!-- ========================================== -->
+    <header class="bg-navy-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+        <div class="max-w-[1480px] mx-auto px-4 sm:px-6 py-3">
+            <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                <!-- Brand & Sync Status Badges -->
+                <div class="flex items-start sm:items-center gap-3">
+                    <div class="bg-blue-600/20 border border-blue-500/40 text-blue-400 p-2 rounded-xl shrink-0 mt-0.5 sm:mt-0">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">Monitoring Sales & Rute Fokus</h1>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-sky-400">v3.5 Excel Sync</span>
+                            <!-- 3 Source Sync Status Pills -->
+                            <div id="headerSyncBadges" class="flex flex-wrap items-center gap-1.5"></div>
+                        </div>
+                        <p id="headerSubtitle" class="text-[11px] sm:text-xs text-slate-400 mt-1 truncate">
+                            Acuan: LBP (Omset), EDI Outlet (Tikum & CB Master), EPR (CB, Call, EC, OA, OPT/Hari)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Header Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Theme Toggle -->
+                    <button onclick="toggleTheme()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl transition-all">
+                        <span id="themeIcon">☀️</span>
+                        <span id="themeLabel">Light Mode</span>
+                    </button>
+
+                    <!-- Upload Excel Shortcut -->
+                    <button onclick="switchTab('upload')" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm transition-all active:scale-95">
+                        <span>📤</span> Upload Excel (LBP / EDI / EPR)
+                    </button>
+
+                    <!-- Share WA -->
+                    <button onclick="openShareWAModal('ALL')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm transition-all active:scale-95">
+                        <span>💬</span> Share WA
+                    </button>
+
+                    <!-- Export Rekap .xlsx -->
+                    <button onclick="exportFullWorkbookXlsx()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-bold px-3 py-2 rounded-xl transition-all" title="Export Rekap Gabungan ke Excel (.xlsx)">
+                        <span>📥</span> Export Rekap .xlsx
+                    </button>
+
+                    <!-- Reset Data Contoh -->
+                    <button onclick="confirmResetData()" class="inline-flex items-center gap-1 bg-rose-950/60 hover:bg-rose-900/80 border border-rose-800/60 text-rose-300 text-xs font-semibold px-2.5 py-2 rounded-xl transition-all" title="Reset ke Data Contoh Awal">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5-TAB NAVIGATION BAR -->
+        <div class="bg-white dark:bg-navy-850 border-t border-slate-200 dark:border-slate-800/80 text-slate-700 dark:text-slate-300">
+            <div class="max-w-[1480px] mx-auto px-4 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto">
+                <button onclick="switchTab('cards')" id="tabBtn-cards" class="tab-btn whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all">
+                    <span>🗺️</span> Rute & Matriks MH
+                </button>
+                <button onclick="switchTab('table')" id="tabBtn-table" class="tab-btn whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all">
+                    <span>📊</span> Rekap Omset LBP & EPR (Tabel)
+                </button>
+                <button onclick="switchTab('lbpDaily')" id="tabBtn-lbpDaily" class="tab-btn whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all">
+                    <span>💰</span> Omset Harian (LBP)
+                </button>
+                <button onclick="switchTab('upload')" id="tabBtn-upload" class="tab-btn whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all">
+                    <span>📂</span> Upload & Mapping Excel
+                </button>
+                <button onclick="switchTab('charts')" id="tabBtn-charts" class="tab-btn whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all">
+                    <span>📈</span> Grafik Analisis
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- MAIN CONTAINER                             -->
+    <!-- ========================================== -->
+    <main class="max-w-[1480px] mx-auto px-4 sm:px-6 py-5 flex-1 w-full space-y-5">
+
+        <!-- GLOBAL FILTER BAR -->
+        <section class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+                <!-- Filter SKH -->
+                <div class="lg:col-span-3 flex items-center gap-2">
+                    <label for="filterSkh" class="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">SKH</label>
+                    <select id="filterSkh" onchange="renderAll()" class="w-full bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">Semua SKH</option>
+                    </select>
+                </div>
+
+                <!-- Filter Status -->
+                <div class="lg:col-span-3 flex items-center gap-2">
+                    <label for="filterStatus" class="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">Status</label>
+                    <select id="filterStatus" onchange="renderAll()" class="w-full bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">Semua Status</option>
+                        <option value="REG 1">REG 1</option>
+                        <option value="REG 2">REG 2</option>
+                        <option value="PKWT">PKWT</option>
+                        <option value="NJ">NJ</option>
+                    </select>
+                </div>
+
+                <!-- Search MH -->
+                <div class="lg:col-span-5 relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <input type="text" id="filterSearch" oninput="renderAll()" placeholder="Cari nama MH / kode sales / area SKH..." class="w-full bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-xs rounded-xl pl-9 pr-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Reset Filter -->
+                <div class="lg:col-span-1 flex justify-end">
+                    <button onclick="resetGlobalFilters()" class="w-full lg:w-auto text-xs font-semibold text-blue-600 dark:text-sky-400 hover:bg-blue-50 dark:hover:bg-slate-800 px-3 py-2 rounded-xl transition-colors">
+                        Reset
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4 KPI SUMMARY CARDS WITH EXPLICIT DATA SOURCE LABELS -->
+        <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- CARD 1: SUMBER LBP (OMSET TOTAL, AVERAGE, HARIAN TERAKHIR) -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Omset Penjualan</span>
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/60">Sumber: LBP</span>
+                    </div>
+                    <p id="kpiLbpTotal" class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-2 truncate">Rp 0</p>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2 text-[11px]">
+                    <div>
+                        <span class="text-slate-400 block">Average / HK</span>
+                        <span id="kpiLbpAvg" class="font-bold text-slate-800 dark:text-slate-200">Rp 0</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-400 block">Harian Terakhir</span>
+                        <span id="kpiLbpLatest" class="font-bold text-emerald-600 dark:text-emerald-400">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 2: SUMBER EDI OUTLET (TIKUM & CB MASTER) -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tikum & CB Master</span>
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-cyan-100 dark:bg-cyan-950/80 text-cyan-700 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-800/60">Sumber: EDI Outlet</span>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-3">
+                        <div>
+                            <span id="kpiEdiTikum" class="text-2xl font-extrabold text-slate-900 dark:text-white">0</span>
+                            <span class="text-xs font-semibold text-slate-400 ml-1">Tikum</span>
+                        </div>
+                        <span class="text-slate-600">•</span>
+                        <div>
+                            <span id="kpiEdiCbAktif" class="text-xl font-extrabold text-cyan-600 dark:text-cyan-400">0</span>
+                            <span class="text-xs font-semibold text-slate-400 ml-1">CB Aktif</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400">Target Tikum: <strong id="kpiEdiTikumTarget" class="text-slate-700 dark:text-slate-300">0</strong></span>
+                    <span class="text-slate-400">Inactive EDI: <strong id="kpiEdiCbInactive" class="text-rose-500">0</strong></span>
+                </div>
+            </div>
+
+            <!-- CARD 3: SUMBER EPR (CB EPR, CALL, EC & STRIKE RATE) -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">CB, Call & Effective Call</span>
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/60">Sumber: EPR</span>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-2 flex-wrap">
+                        <span id="kpiEprCallEc" class="text-xl font-extrabold text-indigo-600 dark:text-indigo-400">0 / 0</span>
+                        <span id="kpiEprStrikeRate" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400">0% EC</span>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400">CB EPR: <strong id="kpiEprCb" class="text-slate-800 dark:text-slate-200">0</strong></span>
+                    <span class="text-slate-400">Rasio EC/Call (Strike Rate)</span>
+                </div>
+            </div>
+
+            <!-- CARD 4: SUMBER EPR (OA & RATA-RATA OPT PER HARI) -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">OA & Rata-rata OPT/Hari</span>
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">Sumber: EPR</span>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-3">
+                        <div>
+                            <span id="kpiEprOptDay" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0.0</span>
+                            <span class="text-xs font-semibold text-slate-400 ml-1">OPT/Hari</span>
+                        </div>
+                        <span class="text-slate-600">•</span>
+                        <div>
+                            <span id="kpiEprOa" class="text-xl font-extrabold text-slate-900 dark:text-white">0</span>
+                            <span class="text-xs font-semibold text-slate-400 ml-1">OA</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                    <span class="text-slate-400">Avg EC/Hari: <strong id="kpiEprEcDay" class="text-slate-800 dark:text-slate-200">0.0</strong></span>
+                    <span class="text-slate-400">MH Terfilter: <strong id="kpiMhCount" class="text-sky-400">0</strong></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 1: RUTE & MATRIKS MH (CARD GRID)       -->
+        <!-- ========================================== -->
+        <section id="tabPanel-cards" class="space-y-4">
+            <!-- Sub-filter & Matrix Metric Selector -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <!-- Sub-filter Pills -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="setCardSubFilter('ALL')" id="subFilter-ALL" class="subfilter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all">
+                        Semua MH <span id="badgeSubAll" class="ml-1 opacity-80">0</span>
+                    </button>
+                    <button onclick="setCardSubFilter('TIKUM_LOW')" id="subFilter-TIKUM_LOW" class="subfilter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all">
+                        📍 Kejar 48 Tikum (EDI) <span id="badgeSubTikum" class="ml-1 opacity-80">0</span>
+                    </button>
+                    <button onclick="setCardSubFilter('CB_OK')" id="subFilter-CB_OK" class="subfilter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all">
+                        ✅ CB Standpro 720 <span id="badgeSubCbOk" class="ml-1 opacity-80">0</span>
+                    </button>
+                    <button onclick="setCardSubFilter('CB_LOW')" id="subFilter-CB_LOW" class="subfilter-pill px-3 py-1.5 rounded-xl text-xs font-bold transition-all">
+                        ⚠️ CB &lt; 720 <span id="badgeSubCbLow" class="ml-1 opacity-80">0</span>
+                    </button>
+                </div>
+
+                <!-- Matrix Metric Selector grouped by Source -->
+                <div class="flex flex-wrap items-center gap-1 bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 p-1 rounded-xl w-fit">
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 px-2">Matriks:</span>
+                    <button onclick="setMatrixMetric('edi_cb')" id="metricBtn-edi_cb" class="metric-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all">EDI: CB</button>
+                    <button onclick="setMatrixMetric('edi_tikum')" id="metricBtn-edi_tikum" class="metric-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all">EDI: Tikum</button>
+                    <button onclick="setMatrixMetric('epr_call')" id="metricBtn-epr_call" class="metric-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all">EPR: Call</button>
+                    <button onclick="setMatrixMetric('epr_ec')" id="metricBtn-epr_ec" class="metric-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all">EPR: EC</button>
+                    <button onclick="setMatrixMetric('epr_oa')" id="metricBtn-epr_oa" class="metric-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all">EPR: OA</button>
+                    <button onclick="setMatrixMetric('lbp_omset')" id="metricBtn-lbp_omset" class="metric-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all">LBP: Omset (rb)</button>
+                </div>
+            </div>
+
+            <!-- 4-Column Card Grid -->
+            <div id="mhCardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                <!-- Rendered dynamically -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: REKAP OMSET LBP & EPR (TABEL)       -->
+        <!-- ========================================== -->
+        <section id="tabPanel-table" class="hidden space-y-5">
+            <!-- Main MH Analytical Table -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <span>📊</span> Rekap Gabungan: EDI Outlet, EPR & Omset LBP per MH
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            Pengelompokan metrik berdasarkan sumber file Excel: EDI Outlet (Tikum & CB Master), EPR (CB, Call, EC, OA, Avg OPT/Hari), dan LBP (Omset Harian, Average, Total).
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openShareWAModal('ALL')" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm">
+                            <span>💬</span> Share WA
+                        </button>
+                        <button onclick="exportFullWorkbookXlsx()" class="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-navy-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold px-3.5 py-2 rounded-xl">
+                            <span>📥</span> Export .xlsx
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <!-- Grouped Source Super-Header -->
+                            <tr class="text-[10px] font-extrabold uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+                                <th colspan="3" class="py-2 px-4 bg-slate-100 dark:bg-navy-950 text-slate-600 dark:text-slate-300">Identitas & HK</th>
+                                <th colspan="2" class="py-2 px-3 bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-400 text-center border-l border-slate-200 dark:border-slate-700">EDI Outlet (Master)</th>
+                                <th colspan="5" class="py-2 px-3 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 text-center border-l border-slate-200 dark:border-slate-700">EPR (Produktivitas Rute)</th>
+                                <th colspan="3" class="py-2 px-3 bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-center border-l border-slate-200 dark:border-slate-700">LBP (Laporan Penjualan)</th>
+                            </tr>
+                            <!-- Column Headers -->
+                            <tr class="bg-slate-50 dark:bg-navy-850 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+                                <th class="py-3 px-4">Nama MH</th>
+                                <th class="py-3 px-2.5">SKH</th>
+                                <th class="py-3 px-2 text-center">HK</th>
+                                <!-- EDI -->
+                                <th class="py-3 px-2.5 text-center border-l border-slate-200 dark:border-slate-800">CB EDI</th>
+                                <th class="py-3 px-2.5 text-center">Tikum</th>
+                                <!-- EPR -->
+                                <th class="py-3 px-2.5 text-right border-l border-slate-200 dark:border-slate-800">CB EPR</th>
+                                <th class="py-3 px-2.5 text-right">Call</th>
+                                <th class="py-3 px-2.5 text-center">EC (% SR)</th>
+                                <th class="py-3 px-2.5 text-right">OA</th>
+                                <th class="py-3 px-2.5 text-right">Avg OPT/Hr</th>
+                                <!-- LBP -->
+                                <th class="py-3 px-2.5 text-right border-l border-slate-200 dark:border-slate-800">Omset Harian</th>
+                                <th class="py-3 px-2.5 text-right">Average/HK</th>
+                                <th class="py-3 px-4 text-right">Total Omset</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mhTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                            <!-- Rendered dynamically -->
+                        </tbody>
+                        <tfoot id="mhTableFoot" class="bg-slate-50 dark:bg-navy-850 border-t-2 border-slate-200 dark:border-slate-700 font-bold text-xs text-slate-900 dark:text-white">
+                            <!-- Rendered dynamically -->
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Sub-Table: Rekap per SKH -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">🏢 Ringkasan Per Area SKH</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-navy-850 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+                                <th class="py-3 px-4">Area SKH</th>
+                                <th class="py-3 px-3 text-center">Jml MH</th>
+                                <th class="py-3 px-3 text-right">CB EDI</th>
+                                <th class="py-3 px-3 text-right">Tikum EDI</th>
+                                <th class="py-3 px-3 text-right">CB EPR</th>
+                                <th class="py-3 px-3 text-right">Call / EC</th>
+                                <th class="py-3 px-3 text-right">OA EPR</th>
+                                <th class="py-3 px-3 text-right">Avg OPT/Hr</th>
+                                <th class="py-3 px-3 text-right">Avg Omset/HK</th>
+                                <th class="py-3 px-4 text-right">Total Omset LBP</th>
+                            </tr>
+                        </thead>
+                        <tbody id="skhTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                            <!-- Rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: OMSET HARIAN (LBP)                  -->
+        <!-- ========================================== -->
+        <section id="tabPanel-lbpDaily" class="hidden space-y-5">
+            <!-- Top Strip KPIs for LBP Daily -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase">Total Omset LBP (Filter Aktif)</p>
+                    <p id="lbpTabTotal" class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">Rp 0</p>
+                </div>
+                <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase">Average Omset Harian</p>
+                    <p id="lbpTabAverage" class="text-2xl font-extrabold text-sky-600 dark:text-sky-400 mt-1">Rp 0</p>
+                </div>
+                <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                    <p class="text-[11px] font-bold text-slate-400 uppercase">Omset Harian Tertinggi</p>
+                    <p id="lbpTabMax" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">Rp 0</p>
+                </div>
+            </div>
+
+            <!-- LBP Daily Chart -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Grafik Omset Harian vs Average Harian (Sumber: LBP)</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Garis putus-putus menunjukkan rata-rata omset harian</p>
+                    </div>
+                    <select id="lbpMhFilter" onchange="renderLbpDailyTab()" class="bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">Semua MH (Terfilter)</option>
+                    </select>
+                </div>
+                <div class="relative h-64 w-full">
+                    <canvas id="chartLbpDailyDetail"></canvas>
+                </div>
+            </div>
+
+            <!-- LBP Daily Table -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Rincian Omset Harian Per Tanggal (Data LBP)</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Perbandingan omset tiap tanggal terhadap rata-rata harian</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-navy-850 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+                                <th class="py-3 px-4">Tanggal</th>
+                                <th class="py-3 px-3">Hari / Siklus</th>
+                                <th class="py-3 px-3">MH / Sales</th>
+                                <th class="py-3 px-3 text-right">Jml Nota / Outlet</th>
+                                <th class="py-3 px-3 text-right">Omset Harian (Rp)</th>
+                                <th class="py-3 px-4 text-right">Selisih vs Average</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lbpDailyTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
+                            <!-- Rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: UPLOAD & MAPPING EXCEL (3 FILES)    -->
+        <!-- ========================================== -->
+        <section id="tabPanel-upload" class="hidden space-y-5">
+            <!-- Top Banner with Download 3 Sample Templates -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span>📂</span> Pusat Upload File Export Excel (LBP, EDI Outlet & EPR)
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        Upload ketiga file Excel (<code>.xlsx</code>, <code>.xls</code>, atau <code>.csv</code>). Sistem otomatis mendeteksi kolom dan memungkinkan penyesuaian mapping manual sebelum diterapkan ke dashboard.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button onclick="downloadAllSampleTemplates()" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition-all active:scale-95">
+                        <span>📥</span> Download 3 Contoh File Excel (.xlsx)
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3 UPLOAD DROPZONE CARDS -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <!-- 1. UPLOAD LBP -->
+                <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400">1. FILE LBP</span>
+                            <span id="statusBadge-lbp" class="text-[11px] font-bold text-slate-400">Data Default</span>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-2.5">Laporan Bulanan Penjualan</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            Menghitung <strong>Total Omset</strong>, rincian <strong>Omset Harian</strong> per tanggal, dan <strong>Average Omset / HK</strong>.
+                        </p>
+
+                        <!-- Dropzone -->
+                        <div id="dropzone-lbp"
+                            onclick="document.getElementById('fileInput-lbp').click()"
+                            ondragover="handleDragOver(event, 'lbp')"
+                            ondragleave="handleDragLeave(event, 'lbp')"
+                            ondrop="handleFileDrop(event, 'lbp')"
+                            class="mt-4 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-amber-500 rounded-xl p-5 text-center cursor-pointer transition-all bg-slate-50/50 dark:bg-navy-950/50">
+                            <input type="file" id="fileInput-lbp" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event, 'lbp')">
+                            <div class="text-2xl mb-1">💰</div>
+                            <p class="text-xs font-bold text-slate-700 dark:text-slate-200">Klik atau Drag & Drop File LBP</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Format: .xlsx, .xls, .csv</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <span id="fileMeta-lbp" class="text-[11px] text-slate-400 truncate max-w-[180px]">Belum ada file diupload</span>
+                        <button onclick="downloadSingleTemplate('lbp')" class="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline">
+                            Unduh Contoh LBP
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. UPLOAD EDI OUTLET -->
+                <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-cyan-100 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-400">2. FILE EDI OUTLET</span>
+                            <span id="statusBadge-edi" class="text-[11px] font-bold text-slate-400">Data Default</span>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-2.5">Master Outlet, Tikum & Rute</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            Menghitung <strong>Jumlah Tikum</strong> unik, <strong>CB Master (Aktif/Inactive)</strong>, dan matriks rute <strong>Ganjil / Genap (Sen–Sab)</strong>.
+                        </p>
+
+                        <!-- Dropzone -->
+                        <div id="dropzone-edi"
+                            onclick="document.getElementById('fileInput-edi').click()"
+                            ondragover="handleDragOver(event, 'edi')"
+                            ondragleave="handleDragLeave(event, 'edi')"
+                            ondrop="handleFileDrop(event, 'edi')"
+                            class="mt-4 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-cyan-500 rounded-xl p-5 text-center cursor-pointer transition-all bg-slate-50/50 dark:bg-navy-950/50">
+                            <input type="file" id="fileInput-edi" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event, 'edi')">
+                            <div class="text-2xl mb-1">🗺️</div>
+                            <p class="text-xs font-bold text-slate-700 dark:text-slate-200">Klik atau Drag & Drop File EDI Outlet</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Format: .xlsx, .xls, .csv</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <span id="fileMeta-edi" class="text-[11px] text-slate-400 truncate max-w-[180px]">Belum ada file diupload</span>
+                        <button onclick="downloadSingleTemplate('edi')" class="text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline">
+                            Unduh Contoh EDI
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. UPLOAD EPR -->
+                <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-400">3. FILE EPR</span>
+                            <span id="statusBadge-epr" class="text-[11px] font-bold text-slate-400">Data Default</span>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-2.5">Evaluasi Produktivitas Rute</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            Menghitung <strong>CB EPR</strong>, <strong>Call</strong>, <strong>EC</strong>, <strong>OA</strong>, dan <strong>Rata-rata OPT per Hari</strong>.
+                        </p>
+
+                        <!-- Dropzone -->
+                        <div id="dropzone-epr"
+                            onclick="document.getElementById('fileInput-epr').click()"
+                            ondragover="handleDragOver(event, 'epr')"
+                            ondragleave="handleDragLeave(event, 'epr')"
+                            ondrop="handleFileDrop(event, 'epr')"
+                            class="mt-4 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-xl p-5 text-center cursor-pointer transition-all bg-slate-50/50 dark:bg-navy-950/50">
+                            <input type="file" id="fileInput-epr" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileSelect(event, 'epr')">
+                            <div class="text-2xl mb-1">📈</div>
+                            <p class="text-xs font-bold text-slate-700 dark:text-slate-200">Klik atau Drag & Drop File EPR</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Format: .xlsx, .xls, .csv</p>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <span id="fileMeta-epr" class="text-[11px] text-slate-400 truncate max-w-[180px]">Belum ada file diupload</span>
+                        <button onclick="downloadSingleTemplate('epr')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                            Unduh Contoh EPR
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLUMN MAPPING & PREVIEW PANEL (SHOWN AFTER UPLOAD) -->
+            <div id="mappingPanel" class="hidden bg-white dark:bg-navy-900 border-2 border-blue-500/60 rounded-2xl p-5 shadow-lg space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3.5">
+                    <div>
+                        <span id="mappingSourceTag" class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-sky-400">MAPPING EXCEL</span>
+                        <h3 id="mappingTitle" class="text-base font-bold text-slate-900 dark:text-white mt-1">Sesuaikan Pemetaan Kolom Excel</h3>
+                        <p id="mappingSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Kolom telah dipetakan otomatis. Anda dapat mengubahnya secara manual jika nama header Excel berbeda.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="cancelMapping()" class="px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl">Batal</button>
+                        <button onclick="applyMappedExcelData()" class="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-sm">
+                            ✅ Terapkan Data ke Dashboard
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Mapping Dropdowns -->
+                <div id="mappingFieldsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <!-- Preview First 5 Rows -->
+                <div>
+                    <p class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">Preview 5 Baris Pertama File Excel:</p>
+                    <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+                        <table class="w-full text-left border-collapse text-[11px]">
+                            <thead id="mappingPreviewHead" class="bg-slate-50 dark:bg-navy-850 text-slate-500 dark:text-slate-400 font-bold"></thead>
+                            <tbody id="mappingPreviewBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 5: GRAFIK ANALISIS (CHART.JS)          -->
+        <!-- ========================================== -->
+        <section id="tabPanel-charts" class="hidden space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- Chart 1: Tren Omset Harian + Average (LBP) -->
+                <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400">Sumber: LBP</span>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-1.5">Tren Omset Harian & Garis Average</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Performa omset harian terhadap rata-rata harian</p>
+                    <div class="relative h-72 w-full">
+                        <canvas id="chartAnalyticsLbp"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Produktivitas EPR (Call, EC, OA per MH) -->
+                <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-400">Sumber: EPR</span>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-1.5">Perbandingan Call, EC & OA per MH</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Efektivitas kunjungan dan outlet aktif berdasarkan data EPR</p>
+                    <div class="relative h-72 w-full">
+                        <canvas id="chartAnalyticsEpr"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart 3: Sebaran CB Master & Tikum (EDI Outlet) -->
+            <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-cyan-100 dark:bg-cyan-950 text-cyan-700 dark:text-cyan-400">Sumber: EDI Outlet</span>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-1.5">Sebaran CB Aktif (EDI) & Jumlah Tikum per MH</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Perbandingan populasi outlet master dan titik kumpul antar MH</p>
+                <div class="relative h-72 w-full">
+                    <canvas id="chartAnalyticsEdi"></canvas>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white dark:bg-navy-900 border-t border-slate-200 dark:border-slate-800 mt-auto py-3">
+        <div class="max-w-[1480px] mx-auto px-4 sm:px-6 text-center text-[11px] text-slate-500 dark:text-slate-400">
+            Monitoring Sales & Rute Fokus v3.5 &bull; Integrasi Excel LBP, EDI Outlet & EPR &bull; Data tersimpan lokal di browser Anda.
+        </div>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- MODAL: QUICK EDIT CELL MATRIKS             -->
+    <!-- ========================================== -->
+    <div id="cellModal" class="fixed inset-0 z-40 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">Edit Sel Matriks Rute</h3>
+                    <p id="cellModalSub" class="text-xs text-blue-600 dark:text-sky-400 font-semibold mt-0.5">MH • Siklus • Hari</p>
+                </div>
+                <button onclick="closeModal('cellModal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">✕</button>
+            </div>
+            <form onsubmit="handleCellSubmit(event)" class="p-5 space-y-4">
+                <input type="hidden" id="cellMhId">
+                <input type="hidden" id="cellCycle">
+                <input type="hidden" id="cellDay">
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-cyan-600 dark:text-cyan-400 mb-1">EDI: CB Aktif</label>
+                        <input type="number" id="cellEdiCb" min="0" required class="w-full bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-cyan-600 dark:text-cyan-400 mb-1">EDI: Tikum</label>
+                        <input type="number" id="cellEdiTikum" min="0" required class="w-full bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mb-1">EPR: Call</label>
+                        <input type="number" id="cellEprCall" min="0" required class="w-full bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mb-1">EPR: EC</label>
+                        <input type="number" id="cellEprEc" min="0" required class="w-full bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-indigo-600 dark:text-indigo-400 mb-1">EPR: OA</label>
+                        <input type="number" id="cellEprOa" min="0" required class="w-full bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-amber-600 dark:text-amber-400 mb-1">LBP: Omset (Rp)</label>
+                        <input type="number" id="cellLbpOmset" min="0" required class="w-full bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800">
+                    <button type="button" onclick="closeModal('cellModal')" class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl">Batal</button>
+                    <button type="submit" class="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-sm">Simpan Sel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: SHARE WHATSAPP PREVIEW              -->
+    <!-- ========================================== -->
+    <div id="waModal" class="fixed inset-0 z-40 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span>💬</span> Ringkasan Laporan WhatsApp (LBP, EDI & EPR)
+                </h3>
+                <button onclick="closeModal('waModal')" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg">✕</button>
+            </div>
+            <div class="p-5 space-y-3">
+                <textarea id="waPreviewText" rows="12" readonly class="w-full bg-slate-50 dark:bg-navy-950 border border-slate-200 dark:border-slate-700 rounded-xl p-3 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"></textarea>
+                <div class="flex items-center justify-end gap-2">
+                    <button onclick="copyWAText()" class="px-4 py-2 text-xs font-bold bg-slate-200 dark:bg-navy-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-white rounded-xl">
+                        📋 Copy Teks
+                    </button>
+                    <a id="waDirectLink" href="#" target="_blank" rel="noopener" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-sm">
+                        🚀 Buka WhatsApp
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: CUSTOM CONFIRMATION                 -->
+    <!-- ========================================== -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center">
+            <div class="mx-auto flex items-center justify-center h-11 w-11 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 mb-3 text-xl">⚠️</div>
+            <h3 id="confirmTitle" class="text-base font-bold text-slate-900 dark:text-white">Konfirmasi</h3>
+            <p id="confirmMessage" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5"></p>
+            <div class="mt-5 flex gap-2.5">
+                <button onclick="closeModal('confirmModal')" class="flex-1 px-4 py-2 text-xs font-semibold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200 rounded-xl">Batal</button>
+                <button id="confirmOkBtn" class="flex-1 px-4 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white rounded-xl">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC               -->
+    <!-- ========================================== -->
+    <script>
+        // ==========================================
+        // CONSTANTS & APPLICATION STATE
+        // ==========================================
+        const STORAGE_KEY = 'monitoring_sales_v35_lbp_edi_epr';
+        const THEME_KEY = 'monitoring_sales_theme_v35';
+        const DAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        const CYCLES = ['Ganjil', 'Genap'];
+
+        let appState = {
+            mhList: [],
+            lbpDailyRecords: [], // { date, day, cycle, mhName, skh, omset, notaCount }
+            uploadMeta: {
+                lbp: { uploaded: false, fileName: '', rowCount: 0, timestamp: '' },
+                edi: { uploaded: false, fileName: '', rowCount: 0, timestamp: '' },
+                epr: { uploaded: false, fileName: '', rowCount: 0, timestamp: '' }
+            }
+        };
+
+        let activeTab = 'cards';         // 'cards' | 'table' | 'lbpDaily' | 'upload' | 'charts'
+        let cardSubFilter = 'ALL';       // 'ALL' | 'TIKUM_LOW' | 'CB_OK' | 'CB_LOW'
+        let matrixMetric = 'edi_cb';     // 'edi_cb' | 'edi_tikum' | 'epr_call' | 'epr_ec' | 'epr_oa' | 'lbp_omset'
+        let pendingUpload = null;        // { type: 'lbp'|'edi'|'epr', fileName, headers, rows, mapping }
+        let confirmCallback = null;
+
+        // Chart instances
+        let chartLbpDailyDetail = null;
+        let chartAnalyticsLbp = null;
+        let chartAnalyticsEpr = null;
+        let chartAnalyticsEdi = null;
+
+        // ==========================================
+        // FORMATTERS & UTILITIES
+        // ==========================================
+        const fmtNum = (n) => new Intl.NumberFormat('id-ID').format(Math.round(n || 0));
+        const fmtDec = (n, d = 1) => Number(n || 0).toFixed(d).replace('.', ',');
+        const fmtRp = (n) => 'Rp ' + fmtNum(n);
+        const fmtShortRp = (n) => {
+            const val = Number(n || 0);
+            if (val >= 1000000) return (val / 1000000).toFixed(2).replace('.', ',') + 'jt';
+            if (val >= 1000) return Math.round(val / 1000) + 'rb';
+            return String(Math.round(val));
+        };
+        const getTodayISO = () => {
+            const d = new Date();
+            return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        };
+        const fmtDateID = (iso) => {
+            if (!iso) return '-';
+            const p = String(iso).split('-');
+            if (p.length !== 3) return iso;
+            return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        };
+
+        // Parse Indonesian/International currency/number strings safely
+        const parseCleanNumber = (val) => {
+            if (typeof val === 'number') return isNaN(val) ? 0 : val;
+            if (!val) return 0;
+            let s = String(val).replace(/rp/gi, '').replace(/\s+/g, '').trim();
+            // If formatted like 1.250.000 (dots as thousands)
+            if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+                s = s.replace(/\./g, '');
+            } else if (/^\d{1,3}(,\d{3})+$/.test(s)) {
+                s = s.replace(/,/g, '');
+            } else {
+                s = s.replace(/[^0-9.-]/g, '');
+            }
+            const num = parseFloat(s);
+            return isNaN(num) ? 0 : num;
+        };
+
+        // Normalize day string to Sen..Sab
+        const normalizeDay = (raw) => {
+            if (!raw) return 'Sen';
+            const s = String(raw).trim().toLowerCase();
+            if (s.startsWith('sen') || s.startsWith('mon') || s === '1') return 'Sen';
+            if (s.startsWith('sel') || s.startsWith('tue') || s === '2') return 'Sel';
+            if (s.startsWith('rab') || s.startsWith('wed') || s === '3') return 'Rab';
+            if (s.startsWith('kam') || s.startsWith('thu') || s === '4') return 'Kam';
+            if (s.startsWith('jum') || s.startsWith('fri') || s === '5') return 'Jum';
+            if (s.startsWith('sab') || s.startsWith('sat') || s === '6') return 'Sab';
+            return 'Sen';
+        };
+
+        const normalizeCycle = (raw) => {
+            if (!raw) return 'Ganjil';
+            const s = String(raw).trim().toLowerCase();
+            if (s.includes('genap') || s.includes('even') || s === '2' || s === 'w2' || s === 'w4') return 'Genap';
+            return 'Ganjil';
+        };
+
+        const normalizeExcelDate = (val) => {
+            if (!val) return getTodayISO();
+            if (typeof val === 'number') {
+                // Excel serial date
+                const utcDays = Math.floor(val - 25569);
+                const d = new Date(utcDays * 86400 * 1000);
+                return d.toISOString().split('T')[0];
+            }
+            const s = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+            const parts = s.split(/[\/\-]/);
+            if (parts.length === 3) {
+                if (parts[2].length === 4) {
+                    return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                }
+            }
+            return getTodayISO();
+        };
+
+        // ==========================================
+        // DEFAULT REALISTIC DATA (LBP + EDI + EPR)
+        // ==========================================
+        const buildInitialMatrix = (ganjilCbs, genapCbs, avgOmsetPerCb = 48000) => {
+            const m = { Ganjil: {}, Genap: {} };
+            DAYS.forEach((day, i) => {
+                const cbG = ganjilCbs[i] || 0;
+                const tikumG = cbG > 0 ? Math.max(1, Math.round(cbG / 11)) : 0;
+                const callG = cbG > 0 ? Math.round(cbG * 1.15) : 0;
+                const ecG = cbG > 0 ? Math.round(callG * 0.72) : 0;
+                const oaG = cbG > 0 ? Math.round(ecG * 0.92) : 0;
+                const omsetG = cbG > 0 ? Math.round((cbG * avgOmsetPerCb) / 10000) * 10000 : 0;
+                m.Ganjil[day] = { edi_cb: cbG, edi_tikum: tikumG, epr_call: callG, epr_ec: ecG, epr_oa: oaG, lbp_omset: omsetG };
+
+                const cbE = genapCbs[i] || 0;
+                const tikumE = cbE > 0 ? Math.max(1, Math.round(cbE / 11)) : 0;
+                const callE = cbE > 0 ? Math.round(cbE * 1.12) : 0;
+                const ecE = cbE > 0 ? Math.round(callE * 0.75) : 0;
+                const oaE = cbE > 0 ? Math.round(ecE * 0.94) : 0;
+                const omsetE = cbE > 0 ? Math.round((cbE * avgOmsetPerCb) / 10000) * 10000 : 0;
+                m.Genap[day] = { edi_cb: cbE, edi_tikum: tikumE, epr_call: callE, epr_ec: ecE, epr_oa: oaE, lbp_omset: omsetE };
+            });
+            return m;
+        };
+
+        const createDefaultData = () => {
+            const mhList = [
+                {
+                    id: 'mh1', name: 'DIMAS SONIUL', code: 'MUH-BYL-DIMAS', skh: 'SKH BOYOLALI TERAS', status: 'REG 2', hk: 22,
+                    edi: { cbAktif: 559, cbInactive: 12, tikum: 53 },
+                    epr: { cb: 540, call: 625, ec: 468, oa: 422 },
+                    lbp: { totalOmset: 29450000, latestDailyOmset: 1680000 },
+                    matrix: buildInitialMatrix([61, 21, 1, 19, 1, 56], [67, 23, 10, 54, 0, 14], 52000)
+                },
+                {
+                    id: 'mh2', name: 'ROHADI', code: 'MUH-BYL-ROHADI', skh: 'SKH BOYOLALI TERAS', status: 'REG 2', hk: 22,
+                    edi: { cbAktif: 384, cbInactive: 8, tikum: 47 },
+                    epr: { cb: 380, call: 448, ec: 332, oa: 305 },
+                    lbp: { totalOmset: 21840000, latestDailyOmset: 1240000 },
+                    matrix: buildInitialMatrix([11, 20, 0, 25, 16, 3], [60, 13, 0, 47, 118, 60], 48000)
+                },
+                {
+                    id: 'mh3', name: 'M HAEKAL ABDURRAHMAN', code: 'MUH-BYL-HAEKAL', skh: 'SKH BOYOLALI TERAS', status: 'REG 2', hk: 22,
+                    edi: { cbAktif: 574, cbInactive: 15, tikum: 109 },
+                    epr: { cb: 560, call: 642, ec: 485, oa: 441 },
+                    lbp: { totalOmset: 26920000, latestDailyOmset: 1490000 },
+                    matrix: buildInitialMatrix([30, 34, 2, 5, 0, 30], [92, 59, 39, 18, 58, 77], 45000)
+                },
+                {
+                    id: 'mh4', name: 'BATIN TRI MAHANANI', code: 'MUH-BYL-BATIN', skh: 'SKH BOYOLALI TERAS', status: 'REG 2', hk: 22,
+                    edi: { cbAktif: 726, cbInactive: 5, tikum: 89 },
+                    epr: { cb: 715, call: 810, ec: 628, oa: 574 },
+                    lbp: { totalOmset: 34280000, latestDailyOmset: 1920000 },
+                    matrix: buildInitialMatrix([22, 16, 6, 12, 11, 2], [47, 53, 10, 41, 60, 0], 68000)
+                },
+                {
+                    id: 'mh5', name: 'UMI APRIYANTI', code: 'MUH-GMB-YANTI', skh: 'SKH GOMBONG', status: 'PKWT', hk: 22,
+                    edi: { cbAktif: 630, cbInactive: 14, tikum: 51 },
+                    epr: { cb: 618, call: 695, ec: 514, oa: 468 },
+                    lbp: { totalOmset: 27636300, latestDailyOmset: 1410000 },
+                    matrix: buildInitialMatrix([48, 35, 28, 42, 31, 24], [52, 41, 33, 45, 38, 22], 46000)
+                },
+                {
+                    id: 'mh6', name: 'BAYU PRAKASA ASHARI', code: 'MUH-GMB-BAYU', skh: 'SKH GOMBONG', status: 'REG 2', hk: 22,
+                    edi: { cbAktif: 692, cbInactive: 9, tikum: 62 },
+                    epr: { cb: 680, call: 754, ec: 562, oa: 510 },
+                    lbp: { totalOmset: 29921100, latestDailyOmset: 1580000 },
+                    matrix: buildInitialMatrix([55, 44, 30, 38, 29, 18], [60, 48, 35, 44, 36, 15], 44000)
+                },
+                {
+                    id: 'mh7', name: 'SITI MURTOFINGAH', code: 'MUH-KBM-SITI', skh: 'SKH KEBUMEN KOTA', status: 'NJ', hk: 21,
+                    edi: { cbAktif: 413, cbInactive: 19, tikum: 42 },
+                    epr: { cb: 402, call: 465, ec: 325, oa: 294 },
+                    lbp: { totalOmset: 18393600, latestDailyOmset: 980000 },
+                    matrix: buildInitialMatrix([32, 28, 15, 22, 0, 14], [45, 38, 29, 34, 26, 0], 41000)
+                },
+                {
+                    id: 'mh8', name: 'ARIF HARYONO', code: 'MUH-SKH-ARIF', skh: 'SKH SUKOHARJO', status: 'REG 1', hk: 22,
+                    edi: { cbAktif: 495, cbInactive: 7, tikum: 46 },
+                    epr: { cb: 488, call: 552, ec: 418, oa: 382 },
+                    lbp: { totalOmset: 24650000, latestDailyOmset: 1350000 },
+                    matrix: buildInitialMatrix([73, 0, 0, 0, 0, 0], [0, 13, 43, 2, 4, 58], 55000)
+                }
+            ];
+
+            // Generate 10 days of realistic LBP daily records
+            const today = new Date();
+            const pastDate = (daysAgo) => {
+                const d = new Date(today);
+                d.setDate(d.getDate() - daysAgo);
+                return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+            };
+
+            const lbpDailyRecords = [];
+            const dayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+            for (let dAgo = 9; dAgo >= 0; dAgo--) {
+                const iso = pastDate(dAgo);
+                const dayName = dayLabels[(9 - dAgo) % 6];
+                const cycleName = dAgo >= 5 ? 'Ganjil' : 'Genap';
+                mhList.forEach((mh, idx) => {
+                    const baseDaily = Math.round(mh.lbp.totalOmset / mh.hk);
+                    const factor = 0.85 + (((dAgo + idx) % 5) * 0.08);
+                    const omsetVal = dAgo === 0 ? mh.lbp.latestDailyOmset : Math.round((baseDaily * factor) / 5000) * 5000;
+                    lbpDailyRecords.push({
+                        date: iso,
+                        day: dayName,
+                        cycle: cycleName,
+                        mhName: mh.name,
+                        skh: mh.skh,
+                        omset: omsetVal,
+                        notaCount: Math.max(12, Math.round(omsetVal / 52000))
+                    });
+                });
+            }
+
+            return {
+                mhList,
+                lbpDailyRecords,
+                uploadMeta: {
+                    lbp: { uploaded: false, fileName: 'Contoh_LBP_Default.xlsx', rowCount: lbpDailyRecords.length, timestamp: getTodayISO() },
+                    edi: { uploaded: false, fileName: 'Contoh_EDI_Outlet_Default.xlsx', rowCount: 4512, timestamp: getTodayISO() },
+                    epr: { uploaded: false, fileName: 'Contoh_EPR_Default.xlsx', rowCount: 8, timestamp: getTodayISO() }
+                }
+            };
+        };
+
+        // ==========================================
+        // STORAGE & METRIC CALCULATIONS
+        // ==========================================
+        const loadState = () => {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    appState = JSON.parse(raw);
+                } else {
+                    appState = createDefaultData();
+                    saveState();
+                }
+            } catch (e) {
+                appState = createDefaultData();
+            }
+        };
+
+        const saveState = () => {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('Gagal menyimpan ke browser storage.', 'error');
+            }
+        };
+
+        // Calculate combined metrics for a single MH from EDI, EPR, and LBP
+        const getMhComputed = (mh) => {
+            const hk = Math.max(1, Number(mh.hk || 22));
+            // EDI Outlet
+            const ediCbAktif = Number(mh.edi?.cbAktif || 0);
+            const ediCbInactive = Number(mh.edi?.cbInactive || 0);
+            const ediTikum = Number(mh.edi?.tikum || 0);
+
+            // EPR
+            const eprCb = Number(mh.epr?.cb || 0);
+            const eprCall = Number(mh.epr?.call || 0);
+            const eprEc = Number(mh.epr?.ec || 0);
+            const eprOa = Number(mh.epr?.oa || 0);
+            const eprStrikeRate = eprCall > 0 ? (eprEc / eprCall) * 100 : 0;
+            const eprAvgOptPerDay = eprOa / hk;
+            const eprAvgEcPerDay = eprEc / hk;
+
+            // LBP
+            const lbpTotalOmset = Number(mh.lbp?.totalOmset || 0);
+            const lbpAvgOmset = lbpTotalOmset / hk;
+            const lbpLatestDaily = Number(mh.lbp?.latestDailyOmset || 0);
+
+            // Matrix filled routes
+            let filledRoutes = 0;
+            CYCLES.forEach(c => {
+                DAYS.forEach(d => {
+                    const cell = mh.matrix?.[c]?.[d];
+                    if (cell && ((cell.edi_cb || 0) > 0 || (cell.lbp_omset || 0) > 0)) filledRoutes++;
+                });
+            });
+
+            return {
+                hk,
+                ediCbAktif, ediCbInactive, ediTikum,
+                eprCb, eprCall, eprEc, eprOa, eprStrikeRate, eprAvgOptPerDay, eprAvgEcPerDay,
+                lbpTotalOmset, lbpAvgOmset, lbpLatestDaily,
+                filledRoutes, emptyRoutes: 12 - filledRoutes
+            };
+        };
+
+        const getFilteredMhs = () => {
+            const skh = document.getElementById('filterSkh').value;
+            const status = document.getElementById('filterStatus').value;
+            const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+            return appState.mhList.filter(mh => {
+                const matchSkh = skh === 'ALL' || mh.skh === skh;
+                const matchStatus = status === 'ALL' || mh.status === status;
+                const matchQ = !q || mh.name.toLowerCase().includes(q) || mh.code.toLowerCase().includes(q) || mh.skh.toLowerCase().includes(q);
+                return matchSkh && matchStatus && matchQ;
+            });
+        };
+
+        // ==========================================
+        // THEME & NAVIGATION
+        // ==========================================
+        const initTheme = () => {
+            const saved = localStorage.getItem(THEME_KEY) || 'dark';
+            if (saved === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('themeIcon').textContent = '☀️';
+                document.getElementById('themeLabel').textContent = 'Light Mode';
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('themeIcon').textContent = '🌙';
+                document.getElementById('themeLabel').textContent = 'Dark Mode';
+            }
+        };
+
+        const toggleTheme = () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+            document.getElementById('themeLabel').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+            if (activeTab === 'lbpDaily') renderLbpDailyTab();
+            if (activeTab === 'charts') renderCharts();
+        };
+
+        const showToast = (msg, type = 'success') => {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const color = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-blue-600';
+            el.className = `${color} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold pointer-events-auto transition-all duration-300`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        };
+
+        const closeModal = (id) => document.getElementById(id).classList.add('hidden');
+
+        const openConfirm = (title, msg, cb) => {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = msg;
+            confirmCallback = cb;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        };
+        document.getElementById('confirmOkBtn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeModal('confirmModal');
+        });
+
+        const switchTab = (tab) => {
+            activeTab = tab;
+            ['cards', 'table', 'lbpDaily', 'upload', 'charts'].forEach(t => {
+                const panel = document.getElementById(`tabPanel-${t}`);
+                const btn = document.getElementById(`tabBtn-${t}`);
+                if (t === tab) {
+                    panel.classList.remove('hidden');
+                    btn.className = 'tab-btn whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition-all';
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = 'tab-btn whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all';
+                }
+            });
+            if (tab === 'lbpDaily') renderLbpDailyTab();
+            if (tab === 'charts') renderCharts();
+        };
+
+        const setCardSubFilter = (filter) => {
+            cardSubFilter = filter;
+            renderCards();
+        };
+
+        const setMatrixMetric = (metric) => {
+            matrixMetric = metric;
+            ['edi_cb', 'edi_tikum', 'epr_call', 'epr_ec', 'epr_oa', 'lbp_omset'].forEach(m => {
+                const btn = document.getElementById(`metricBtn-${m}`);
+                if (m === metric) {
+                    btn.className = 'metric-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600 text-white shadow-sm transition-all';
+                } else {
+                    btn.className = 'metric-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
+                }
+            });
+            renderCards();
+        };
+
+        const populateDropdowns = () => {
+            const skhSelect = document.getElementById('filterSkh');
+            const curSkh = skhSelect.value;
+            const skhs = Array.from(new Set(appState.mhList.map(m => m.skh))).sort();
+            skhSelect.innerHTML = '<option value="ALL">Semua SKH</option>' +
+                skhs.map(s => `<option value="${s}">${s}</option>`).join('');
+            if (skhs.includes(curSkh)) skhSelect.value = curSkh;
+
+            const lbpSelect = document.getElementById('lbpMhFilter');
+            if (lbpSelect) {
+                const curMh = lbpSelect.value;
+                lbpSelect.innerHTML = '<option value="ALL">Semua MH (Terfilter)</option>' +
+                    appState.mhList.map(m => `<option value="${m.name}">${m.name} (${m.skh})</option>`).join('');
+                if (appState.mhList.some(m => m.name === curMh)) lbpSelect.value = curMh;
+            }
+        };
+
+        const resetGlobalFilters = () => {
+            document.getElementById('filterSkh').value = 'ALL';
+            document.getElementById('filterStatus').value = 'ALL';
+            document.getElementById('filterSearch').value = '';
+            renderAll();
+        };
+
+        // ==========================================
+        // RENDER ALL PIPELINE
+        // ==========================================
+        const renderAll = () => {
+            renderHeaderSyncStatus();
+            populateDropdowns();
+            renderKPIs();
+            renderCards();
+            renderSummaryTable();
+            if (activeTab === 'lbpDaily') renderLbpDailyTab();
+            if (activeTab === 'charts') renderCharts();
+        };
+
+        const renderHeaderSyncStatus = () => {
+            const meta = appState.uploadMeta;
+            const items = [
+                { key: 'lbp', label: 'LBP', color: 'amber' },
+                { key: 'edi', label: 'EDI Outlet', color: 'cyan' },
+                { key: 'epr', label: 'EPR', color: 'indigo' }
+            ];
+
+            document.getElementById('headerSyncBadges').innerHTML = items.map(it => {
+                const m = meta[it.key];
+                const isUp = m && m.uploaded;
+                const badgeCls = isUp
+                    ? 'bg-emerald-950/90 border-emerald-700/70 text-emerald-300'
+                    : 'bg-slate-800 border-slate-700 text-slate-300';
+                const icon = isUp ? '✅' : '📋';
+                const tag = isUp ? `${it.label}: ${fmtNum(m.rowCount)} brs` : `${it.label}: Default`;
+                return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeCls}">${icon} ${tag}</span>`;
+            }).join('');
+
+            // Update upload tab badges too
+            items.forEach(it => {
+                const m = meta[it.key];
+                const bEl = document.getElementById(`statusBadge-${it.key}`);
+                const fEl = document.getElementById(`fileMeta-${it.key}`);
+                if (bEl && m) {
+                    if (m.uploaded) {
+                        bEl.textContent = `✅ Terupload (${fmtNum(m.rowCount)} baris)`;
+                        bEl.className = 'text-[11px] font-bold text-emerald-600 dark:text-emerald-400';
+                    } else {
+                        bEl.textContent = 'Data Default';
+                        bEl.className = 'text-[11px] font-bold text-slate-400';
+                    }
+                }
+                if (fEl && m) {
+                    fEl.textContent = m.fileName || 'Belum ada file diupload';
+                }
+            });
+        };
+
+        const renderKPIs = () => {
+            const mhs = getFilteredMhs();
+            let sumLbpTotal = 0, sumLbpLatest = 0, sumHk = 0;
+            let sumEdiTikum = 0, sumEdiCbAktif = 0, sumEdiCbInactive = 0;
+            let sumEprCb = 0, sumEprCall = 0, sumEprEc = 0, sumEprOa = 0;
+
+            mhs.forEach(mh => {
+                const c = getMhComputed(mh);
+                sumLbpTotal += c.lbpTotalOmset;
+                sumLbpLatest += c.lbpLatestDaily;
+                sumHk += c.hk;
+
+                sumEdiTikum += c.ediTikum;
+                sumEdiCbAktif += c.ediCbAktif;
+                sumEdiCbInactive += c.ediCbInactive;
+
+                sumEprCb += c.eprCb;
+                sumEprCall += c.eprCall;
+                sumEprEc += c.eprEc;
+                sumEprOa += c.eprOa;
+            });
+
+            const avgOmsetHk = sumHk > 0 ? sumLbpTotal / sumHk : 0;
+            const strikeRate = sumEprCall > 0 ? (sumEprEc / sumEprCall) * 100 : 0;
+            const avgOptPerDay = sumHk > 0 ? sumEprOa / sumHk : 0;
+            const avgEcPerDay = sumHk > 0 ? sumEprEc / sumHk : 0;
+
+            // Card 1: LBP
+            document.getElementById('kpiLbpTotal').textContent = fmtRp(sumLbpTotal);
+            document.getElementById('kpiLbpAvg').textContent = fmtRp(avgOmsetHk);
+            document.getElementById('kpiLbpLatest').textContent = fmtRp(sumLbpLatest);
+
+            // Card 2: EDI Outlet
+            document.getElementById('kpiEdiTikum').textContent = fmtNum(sumEdiTikum);
+            document.getElementById('kpiEdiCbAktif').textContent = fmtNum(sumEdiCbAktif);
+            document.getElementById('kpiEdiTikumTarget').textContent = `${fmtNum(mhs.length * 48)} (48/MH)`;
+            document.getElementById('kpiEdiCbInactive').textContent = fmtNum(sumEdiCbInactive);
+
+            // Card 3: EPR CB, Call, EC
+            document.getElementById('kpiEprCallEc').textContent = `${fmtNum(sumEprCall)} / ${fmtNum(sumEprEc)}`;
+            document.getElementById('kpiEprStrikeRate').textContent = `${strikeRate.toFixed(1)}% EC`;
+            document.getElementById('kpiEprCb').textContent = fmtNum(sumEprCb);
+
+            // Card 4: EPR OA & OPT/Hari
+            document.getElementById('kpiEprOptDay').textContent = fmtDec(avgOptPerDay, 1);
+            document.getElementById('kpiEprOa').textContent = fmtNum(sumEprOa);
+            document.getElementById('kpiEprEcDay').textContent = fmtDec(avgEcPerDay, 1);
+            document.getElementById('kpiMhCount').textContent = `${mhs.length} MH`;
+        };
+
+        // ==========================================
+        // TAB 1: RENDER MH CARDS
+        // ==========================================
+        const getCellColorClass = (val, metric) => {
+            if (!val || val <= 0) {
+                return 'bg-slate-200/70 dark:bg-navy-950/90 text-rose-600 dark:text-rose-400';
+            }
+            const highThresh = metric === 'lbp_omset' ? 2000000 : metric === 'edi_tikum' ? 5 : 35;
+            const medThresh = metric === 'lbp_omset' ? 800000 : metric === 'edi_tikum' ? 2 : 15;
+            if (val >= highThresh) return 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 font-bold';
+            if (val >= medThresh) return 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 font-bold';
+            return 'bg-orange-100 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 font-semibold';
+        };
+
+        const renderCards = () => {
+            const baseMhs = getFilteredMhs();
+            let cTikumLow = 0, cCbOk = 0, cCbLow = 0;
+            baseMhs.forEach(mh => {
+                const c = getMhComputed(mh);
+                if (c.ediTikum < 48) cTikumLow++;
+                if (c.ediCbAktif >= 720) cCbOk++; else cCbLow++;
+            });
+
+            document.getElementById('badgeSubAll').textContent = baseMhs.length;
+            document.getElementById('badgeSubTikum').textContent = cTikumLow;
+            document.getElementById('badgeSubCbOk').textContent = cCbOk;
+            document.getElementById('badgeSubCbLow').textContent = cCbLow;
+
+            ['ALL', 'TIKUM_LOW', 'CB_OK', 'CB_LOW'].forEach(f => {
+                const btn = document.getElementById(`subFilter-${f}`);
+                btn.className = f === cardSubFilter
+                    ? 'subfilter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-sm transition-all'
+                    : 'subfilter-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-navy-800 transition-all';
+            });
+
+            const displayMhs = baseMhs.filter(mh => {
+                const c = getMhComputed(mh);
+                if (cardSubFilter === 'TIKUM_LOW') return c.ediTikum < 48;
+                if (cardSubFilter === 'CB_OK') return c.ediCbAktif >= 720;
+                if (cardSubFilter === 'CB_LOW') return c.ediCbAktif < 720;
+                return true;
+            });
+
+            const grid = document.getElementById('mhCardGrid');
+            if (displayMhs.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center text-sm text-slate-500">Tidak ada MH yang sesuai filter ini.</div>`;
+                return;
+            }
+
+            grid.innerHTML = displayMhs.map(mh => {
+                const c = getMhComputed(mh);
+                const cbDiff = 720 - c.ediCbAktif;
+                const cbBadge = cbDiff <= 0
+                    ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-400">Ideal 720 CB</span>`
+                    : `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-400">-${fmtNum(cbDiff)} ke 720</span>`;
+
+                const tikumBadge = c.ediTikum >= 48
+                    ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-100 dark:bg-cyan-950/80 text-cyan-700 dark:text-cyan-400">${c.ediTikum}/48 Tikum</span>`
+                    : `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-400">${c.ediTikum}/48 Tikum</span>`;
+
+                const ruteBadge = `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-sky-400">${c.filledRoutes}/12 Rute</span>`;
+
+                const matrixRows = CYCLES.map(cycle => {
+                    const cellsHtml = DAYS.map(day => {
+                        const cell = mh.matrix?.[cycle]?.[day] || {};
+                        const rawVal = cell[matrixMetric] || 0;
+                        const displayVal = matrixMetric === 'lbp_omset'
+                            ? (rawVal > 0 ? Math.round(rawVal / 1000) : 0)
+                            : rawVal;
+                        const colorCls = getCellColorClass(rawVal, matrixMetric);
+                        return `
+                            <td onclick="openCellModal('${mh.id}', '${cycle}', '${day}')"
+                                class="matrix-cell text-center py-1.5 px-1 text-[11px] rounded ${colorCls}"
+                                title="Klik edit ${cycle} ${day}">
+                                ${displayVal}
+                            </td>
+                        `;
+                    }).join('');
+
+                    return `
+                        <tr>
+                            <td class="py-1 px-1 text-[10px] font-bold text-slate-500 dark:text-slate-400">${cycle}</td>
+                            ${cellsHtml}
+                        </tr>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-sky-500/60 rounded-2xl p-4 shadow-sm flex flex-col justify-between transition-all">
+                        <div>
+                            <!-- Header -->
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-[10px] font-extrabold text-blue-600 dark:text-sky-400 uppercase tracking-wider truncate">${mh.skh}</p>
+                                    <h3 class="text-sm font-extrabold text-slate-900 dark:text-white truncate mt-0.5">
+                                        ${mh.name} <span class="text-[10px] font-semibold text-slate-400">(${mh.status})</span>
+                                    </h3>
+                                </div>
+                                <button onclick="openShareWAModal('${mh.id}')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold shrink-0">
+                                    WA
+                                </button>
+                            </div>
+
+                            <!-- Badges -->
+                            <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                                ${cbBadge}
+                                ${tikumBadge}
+                                ${ruteBadge}
+                            </div>
+
+                            <!-- 4 Source-Tagged Mini Stats -->
+                            <div class="grid grid-cols-4 gap-1.5 mt-3">
+                                <div class="bg-slate-50 dark:bg-navy-950/80 border border-slate-200/70 dark:border-slate-800 rounded-xl p-1.5 text-center">
+                                    <p class="text-xs font-extrabold text-cyan-600 dark:text-cyan-400">${fmtNum(c.ediCbAktif)}</p>
+                                    <p class="text-[9px] font-semibold text-slate-400 mt-0.5">CB EDI</p>
+                                </div>
+                                <div class="bg-slate-50 dark:bg-navy-950/80 border border-slate-200/70 dark:border-slate-800 rounded-xl p-1.5 text-center">
+                                    <p class="text-xs font-extrabold text-slate-900 dark:text-white">${c.ediTikum}</p>
+                                    <p class="text-[9px] font-semibold text-slate-400 mt-0.5">Tikum</p>
+                                </div>
+                                <div class="bg-slate-50 dark:bg-navy-950/80 border border-slate-200/70 dark:border-slate-800 rounded-xl p-1.5 text-center">
+                                    <p class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">${c.eprOa}/${c.eprEc}</p>
+                                    <p class="text-[9px] font-semibold text-slate-400 mt-0.5">OA/EC</p>
+                                </div>
+                                <div class="bg-slate-50 dark:bg-navy-950/80 border border-slate-200/70 dark:border-slate-800 rounded-xl p-1.5 text-center">
+                                    <p class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">${fmtDec(c.eprAvgOptPerDay, 1)}</p>
+                                    <p class="text-[9px] font-semibold text-slate-400 mt-0.5">OPT/Hr</p>
+                                </div>
+                            </div>
+
+                            <!-- LBP Omset Strip -->
+                            <div class="mt-2.5 bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/40 rounded-xl px-2.5 py-1.5 flex items-center justify-between text-[11px]">
+                                <div>
+                                    <span class="text-slate-500 dark:text-slate-400">LBP Total:</span>
+                                    <strong class="text-amber-700 dark:text-amber-400 ml-1">${fmtShortRp(c.lbpTotalOmset)}</strong>
+                                </div>
+                                <div>
+                                    <span class="text-slate-500 dark:text-slate-400">Avg/HK:</span>
+                                    <strong class="text-slate-800 dark:text-slate-200 ml-1">${fmtShortRp(c.lbpAvgOmset)}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bi-Weekly Matrix Table -->
+                        <div class="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                            <table class="w-full border-separate border-spacing-1">
+                                <thead>
+                                    <tr class="text-[10px] font-bold text-slate-400">
+                                        <th class="text-left px-1">Siklus</th>
+                                        ${DAYS.map(d => `<th class="text-center">${d}</th>`).join('')}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${matrixRows}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        // ==========================================
+        // TAB 2: RENDER SUMMARY TABLE (MH & SKH)
+        // ==========================================
+        const renderSummaryTable = () => {
+            const mhs = getFilteredMhs();
+            const tbody = document.getElementById('mhTableBody');
+            const tfoot = document.getElementById('mhTableFoot');
+
+            if (mhs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-slate-400">Tidak ada data MH untuk filter ini.</td></tr>`;
+                tfoot.innerHTML = '';
+                document.getElementById('skhTableBody').innerHTML = '';
+                return;
+            }
+
+            const sorted = [...mhs].sort((a, b) => getMhComputed(b).lbpTotalOmset - getMhComputed(a).lbpTotalOmset);
+
+            let tHk = 0, tEdiCb = 0, tEdiTikum = 0;
+            let tEprCb = 0, tEprCall = 0, tEprEc = 0, tEprOa = 0;
+            let tLbpDaily = 0, tLbpTotal = 0;
+
+            tbody.innerHTML = sorted.map(mh => {
+                const c = getMhComputed(mh);
+                tHk += c.hk;
+                tEdiCb += c.ediCbAktif;
+                tEdiTikum += c.ediTikum;
+                tEprCb += c.eprCb;
+                tEprCall += c.eprCall;
+                tEprEc += c.eprEc;
+                tEprOa += c.eprOa;
+                tLbpDaily += c.lbpLatestDaily;
+                tLbpTotal += c.lbpTotalOmset;
+
+                const srBadge = c.eprStrikeRate >= 75
+                    ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400'
+                    : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400';
+
+                return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-navy-850/70 transition-colors">
+                        <td class="py-3 px-4">
+                            <p class="font-bold text-slate-900 dark:text-white">${mh.name}</p>
+                            <p class="text-[10px] text-slate-400">${mh.code} • ${mh.status}</p>
+                        </td>
+                        <td class="py-3 px-2.5 text-slate-600 dark:text-slate-300 font-medium">${mh.skh.replace('SKH ', '')}</td>
+                        <td class="py-3 px-2 text-center font-semibold">${c.hk}</td>
+                        <!-- EDI -->
+                        <td class="py-3 px-2.5 text-center font-bold text-cyan-600 dark:text-cyan-400 border-l border-slate-100 dark:border-slate-800">${fmtNum(c.ediCbAktif)}</td>
+                        <td class="py-3 px-2.5 text-center font-bold ${c.ediTikum >= 48 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">${c.ediTikum}/48</td>
+                        <!-- EPR -->
+                        <td class="py-3 px-2.5 text-right border-l border-slate-100 dark:border-slate-800">${fmtNum(c.eprCb)}</td>
+                        <td class="py-3 px-2.5 text-right">${fmtNum(c.eprCall)}</td>
+                        <td class="py-3 px-2.5 text-center">
+                            <span class="font-bold mr-1">${fmtNum(c.eprEc)}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${srBadge}">${c.eprStrikeRate.toFixed(0)}%</span>
+                        </td>
+                        <td class="py-3 px-2.5 text-right font-semibold">${fmtNum(c.eprOa)}</td>
+                        <td class="py-3 px-2.5 text-right font-extrabold text-indigo-600 dark:text-indigo-400">${fmtDec(c.eprAvgOptPerDay, 1)}</td>
+                        <!-- LBP -->
+                        <td class="py-3 px-2.5 text-right border-l border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300">${fmtNum(c.lbpLatestDaily)}</td>
+                        <td class="py-3 px-2.5 text-right font-semibold text-sky-600 dark:text-sky-400">${fmtNum(c.lbpAvgOmset)}</td>
+                        <td class="py-3 px-4 text-right font-extrabold text-amber-600 dark:text-amber-400">${fmtNum(c.lbpTotalOmset)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const avgHk = Math.round(tHk / sorted.length);
+            const grandStrikeRate = tEprCall > 0 ? ((tEprEc / tEprCall) * 100).toFixed(1) : '0.0';
+            const grandOptDay = tHk > 0 ? (tEprOa / tHk) : 0;
+            const grandAvgOmset = tHk > 0 ? (tLbpTotal / tHk) : 0;
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td colspan="2" class="py-3.5 px-4 uppercase tracking-wider text-[11px]">GRAND TOTAL (${sorted.length} MH)</td>
+                    <td class="py-3.5 px-2 text-center">${avgHk}</td>
+                    <td class="py-3.5 px-2.5 text-center border-l border-slate-200 dark:border-slate-700 text-cyan-600 dark:text-cyan-400">${fmtNum(tEdiCb)}</td>
+                    <td class="py-3.5 px-2.5 text-center">${fmtNum(tEdiTikum)}</td>
+                    <td class="py-3.5 px-2.5 text-right border-l border-slate-200 dark:border-slate-700">${fmtNum(tEprCb)}</td>
+                    <td class="py-3.5 px-2.5 text-right">${fmtNum(tEprCall)}</td>
+                    <td class="py-3.5 px-2.5 text-center">${fmtNum(tEprEc)} (${grandStrikeRate}%)</td>
+                    <td class="py-3.5 px-2.5 text-right">${fmtNum(tEprOa)}</td>
+                    <td class="py-3.5 px-2.5 text-right text-indigo-600 dark:text-indigo-400">${fmtDec(grandOptDay, 1)}</td>
+                    <td class="py-3.5 px-2.5 text-right border-l border-slate-200 dark:border-slate-700">${fmtNum(tLbpDaily)}</td>
+                    <td class="py-3.5 px-2.5 text-right text-sky-600 dark:text-sky-400">${fmtNum(grandAvgOmset)}</td>
+                    <td class="py-3.5 px-4 text-right text-amber-600 dark:text-amber-400">${fmtNum(tLbpTotal)}</td>
+                </tr>
+            `;
+
+            // Render SKH Summary Sub-table
+            const skhMap = {};
+            sorted.forEach(mh => {
+                const c = getMhComputed(mh);
+                if (!skhMap[mh.skh]) {
+                    skhMap[mh.skh] = { count: 0, hk: 0, ediCb: 0, ediTikum: 0, eprCb: 0, eprCall: 0, eprEc: 0, eprOa: 0, lbpTotal: 0 };
+                }
+                const s = skhMap[mh.skh];
+                s.count++;
+                s.hk += c.hk;
+                s.ediCb += c.ediCbAktif;
+                s.ediTikum += c.ediTikum;
+                s.eprCb += c.eprCb;
+                s.eprCall += c.eprCall;
+                s.eprEc += c.eprEc;
+                s.eprOa += c.eprOa;
+                s.lbpTotal += c.lbpTotalOmset;
+            });
+
+            document.getElementById('skhTableBody').innerHTML = Object.entries(skhMap).map(([skhName, s]) => {
+                const optHr = s.hk > 0 ? s.eprOa / s.hk : 0;
+                const avgOmset = s.hk > 0 ? s.lbpTotal / s.hk : 0;
+                return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-navy-850/70">
+                        <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">${skhName}</td>
+                        <td class="py-3 px-3 text-center font-semibold">${s.count} MH</td>
+                        <td class="py-3 px-3 text-right font-bold text-cyan-600 dark:text-cyan-400">${fmtNum(s.ediCb)}</td>
+                        <td class="py-3 px-3 text-right font-semibold">${fmtNum(s.ediTikum)}</td>
+                        <td class="py-3 px-3 text-right">${fmtNum(s.eprCb)}</td>
+                        <td class="py-3 px-3 text-right">${fmtNum(s.eprCall)} / ${fmtNum(s.eprEc)}</td>
+                        <td class="py-3 px-3 text-right font-semibold">${fmtNum(s.eprOa)}</td>
+                        <td class="py-3 px-3 text-right font-bold text-indigo-600 dark:text-indigo-400">${fmtDec(optHr, 1)}</td>
+                        <td class="py-3 px-3 text-right font-semibold text-sky-600 dark:text-sky-400">${fmtNum(avgOmset)}</td>
+                        <td class="py-3 px-4 text-right font-extrabold text-amber-600 dark:text-amber-400">${fmtRp(s.lbpTotal)}</td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        // ==========================================
+        // TAB 3: OMSET HARIAN (LBP)
+        // ==========================================
+        const renderLbpDailyTab = () => {
+            const filteredMhs = getFilteredMhs();
+            const allowedNames = new Set(filteredMhs.map(m => m.name.toUpperCase()));
+            const specificMh = document.getElementById('lbpMhFilter').value;
+
+            const records = (appState.lbpDailyRecords || []).filter(r => {
+                const nameUpper = String(r.mhName || '').toUpperCase();
+                if (specificMh !== 'ALL') return nameUpper === specificMh.toUpperCase();
+                return allowedNames.has(nameUpper);
+            }).sort((a, b) => b.date.localeCompare(a.date));
+
+            const totalOmset = records.reduce((acc, r) => acc + Number(r.omset || 0), 0);
+
+            // Group by date for daily chart & average calculation
+            const byDate = {};
+            records.forEach(r => {
+                byDate[r.date] = (byDate[r.date] || 0) + Number(r.omset || 0);
+            });
+            const datesAsc = Object.keys(byDate).sort();
+            const avgPerDate = datesAsc.length > 0 ? totalOmset / datesAsc.length : 0;
+            const maxDaily = datesAsc.length > 0 ? Math.max(...datesAsc.map(d => byDate[d])) : 0;
+
+            document.getElementById('lbpTabTotal').textContent = fmtRp(totalOmset);
+            document.getElementById('lbpTabAverage').textContent = fmtRp(avgPerDate);
+            document.getElementById('lbpTabMax').textContent = fmtRp(maxDaily);
+
+            // Render Chart
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#cbd5e1' : '#475569';
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.4)' : 'rgba(226, 232, 240, 0.8)';
+
+            if (chartLbpDailyDetail) chartLbpDailyDetail.destroy();
+            chartLbpDailyDetail = new Chart(document.getElementById('chartLbpDailyDetail').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: datesAsc.map(fmtDateID),
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: 'Omset Harian (Rp)',
+                            data: datesAsc.map(d => byDate[d]),
+                            backgroundColor: 'rgba(245, 158, 11, 0.85)',
+                            borderRadius: 6,
+                            maxBarThickness: 40
+                        },
+                        {
+                            type: 'line',
+                            label: 'Average Harian',
+                            data: datesAsc.map(() => Math.round(avgPerDate)),
+                            borderColor: '#38bdf8',
+                            borderWidth: 2,
+                            borderDash: [6, 4],
+                            pointRadius: 0,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: textColor } },
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmtRp(ctx.parsed.y)}` } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, callback: (v) => fmtShortRp(v) } },
+                        x: { grid: { display: false }, ticks: { color: textColor } }
+                    }
+                }
+            });
+
+            // Render Table
+            const avgPerRow = records.length > 0 ? totalOmset / records.length : 0;
+            const tbody = document.getElementById('lbpDailyTableBody');
+            if (records.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">Belum ada rincian omset harian LBP untuk filter ini.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = records.slice(0, 120).map(r => {
+                const diff = Number(r.omset || 0) - avgPerRow;
+                const diffCls = diff >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                const diffSign = diff >= 0 ? '+' : '';
+                return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-navy-850/70">
+                        <td class="py-3 px-4 font-semibold">${fmtDateID(r.date)}</td>
+                        <td class="py-3 px-3">
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-navy-800">${r.day || '-'} • ${r.cycle || 'Ganjil'}</span>
+                        </td>
+                        <td class="py-3 px-3 font-bold text-slate-900 dark:text-white">${r.mhName}</td>
+                        <td class="py-3 px-3 text-right">${fmtNum(r.notaCount || 0)}</td>
+                        <td class="py-3 px-3 text-right font-extrabold text-amber-600 dark:text-amber-400">${fmtRp(r.omset)}</td>
+                        <td class="py-3 px-4 text-right font-bold ${diffCls}">${diffSign}${fmtNum(diff)}</td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        // ==========================================
+        // TAB 5: RENDER ANALYTICS CHARTS
+        // ==========================================
+        const renderCharts = () => {
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#cbd5e1' : '#475569';
+            const gridColor = isDark ? 'rgba(51, 65, 85, 0.4)' : 'rgba(226, 232, 240, 0.8)';
+
+            const mhs = getFilteredMhs();
+            const allowedNames = new Set(mhs.map(m => m.name.toUpperCase()));
+
+            // 1. LBP Daily + Average
+            const byDate = {};
+            (appState.lbpDailyRecords || []).filter(r => allowedNames.has(String(r.mhName || '').toUpperCase())).forEach(r => {
+                byDate[r.date] = (byDate[r.date] || 0) + Number(r.omset || 0);
+            });
+            const dates = Object.keys(byDate).sort();
+            const avgDaily = dates.length ? dates.reduce((a, d) => a + byDate[d], 0) / dates.length : 0;
+
+            if (chartAnalyticsLbp) chartAnalyticsLbp.destroy();
+            chartAnalyticsLbp = new Chart(document.getElementById('chartAnalyticsLbp').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: dates.map(fmtDateID),
+                    datasets: [
+                        { label: 'Omset Harian', data: dates.map(d => byDate[d]), backgroundColor: 'rgba(245, 158, 11, 0.85)', borderRadius: 6 },
+                        { type: 'line', label: 'Average', data: dates.map(() => Math.round(avgDaily)), borderColor: '#38bdf8', borderDash: [5, 5], pointRadius: 0 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: textColor } } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, callback: v => fmtShortRp(v) } },
+                        x: { grid: { display: false }, ticks: { color: textColor } }
+                    }
+                }
+            });
+
+            // 2. EPR Call, EC, OA per MH
+            if (chartAnalyticsEpr) chartAnalyticsEpr.destroy();
+            chartAnalyticsEpr = new Chart(document.getElementById('chartAnalyticsEpr').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: mhs.map(m => m.name.split(' ')[0]),
+                    datasets: [
+                        { label: 'Call (EPR)', data: mhs.map(m => getMhComputed(m).eprCall), backgroundColor: 'rgba(99, 102, 241, 0.85)', borderRadius: 5 },
+                        { label: 'EC (EPR)', data: mhs.map(m => getMhComputed(m).eprEc), backgroundColor: 'rgba(16, 185, 129, 0.85)', borderRadius: 5 },
+                        { label: 'OA (EPR)', data: mhs.map(m => getMhComputed(m).eprOa), backgroundColor: 'rgba(245, 158, 11, 0.85)', borderRadius: 5 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: textColor } } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } },
+                        x: { grid: { display: false }, ticks: { color: textColor } }
+                    }
+                }
+            });
+
+            // 3. EDI CB Aktif & Tikum per MH
+            if (chartAnalyticsEdi) chartAnalyticsEdi.destroy();
+            chartAnalyticsEdi = new Chart(document.getElementById('chartAnalyticsEdi').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: mhs.map(m => m.name),
+                    datasets: [
+                        { label: 'CB Aktif (EDI)', data: mhs.map(m => getMhComputed(m).ediCbAktif), backgroundColor: 'rgba(6, 182, 212, 0.85)', borderRadius: 6 },
+                        { label: 'Tikum (EDI)', data: mhs.map(m => getMhComputed(m).ediTikum), backgroundColor: 'rgba(59, 130, 246, 0.85)', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: textColor } } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor } },
+                        x: { grid: { display: false }, ticks: { color: textColor } }
+                    }
+                }
+            });
+        };
+
+        // ==========================================
+        // EXCEL UPLOAD, AUTO-MAPPER & PARSER (SHEETJS)
+        // ==========================================
+        const FIELD_DEFINITIONS = {
+            lbp: [
+                { key: 'mhName', label: 'Nama MH / Sales *', hints: ['nama mh', 'sales', 'nama sales', 'mh', 'salesman'] },
+                { key: 'skh', label: 'Area / SKH', hints: ['skh', 'area', 'depo', 'subdist'] },
+                { key: 'date', label: 'Tanggal Transaksi *', hints: ['tanggal', 'tgl', 'date', 'hari'] },
+                { key: 'omset', label: 'Omset Harian (Rp) *', hints: ['omset', 'total omset', 'penjualan', 'netto', 'nilai', 'amount', 'rp'] },
+                { key: 'notaCount', label: 'Jml Nota / Outlet', hints: ['nota', 'faktur', 'outlet', 'ec', 'transaksi'] },
+                { key: 'hk', label: 'HK (Hari Kerja)', hints: ['hk', 'hari kerja'] }
+            ],
+            edi: [
+                { key: 'mhName', label: 'Nama MH / Sales *', hints: ['nama mh', 'sales', 'nama sales', 'mh', 'salesman'] },
+                { key: 'skh', label: 'Area / SKH', hints: ['skh', 'area', 'depo'] },
+                { key: 'outletCode', label: 'Kode / ID Outlet', hints: ['kode outlet', 'id outlet', 'customer', 'cust', 'outlet id', 'kode'] },
+                { key: 'tikum', label: 'Tikum / Titik Kumpul *', hints: ['tikum', 'titik kumpul', 'kode tikum', 'cluster', 'rute'] },
+                { key: 'status', label: 'Status Outlet (Aktif/Inactive)', hints: ['status', 'aktif', 'active', 'ket'] },
+                { key: 'cycle', label: 'Siklus (Ganjil/Genap)', hints: ['siklus', 'cycle', 'minggu', 'week'] },
+                { key: 'day', label: 'Hari Kunjungan (Sen-Sab)', hints: ['hari', 'day', 'jadwal', 'rute hari'] }
+            ],
+            epr: [
+                { key: 'mhName', label: 'Nama MH / Sales *', hints: ['nama mh', 'sales', 'nama sales', 'mh', 'salesman'] },
+                { key: 'skh', label: 'Area / SKH', hints: ['skh', 'area', 'depo'] },
+                { key: 'cb', label: 'CB (Customer Base EPR) *', hints: ['cb', 'customer base', 'target outlet'] },
+                { key: 'call', label: 'Call (Total Kunjungan) *', hints: ['call', 'kunjungan', 'visit'] },
+                { key: 'ec', label: 'EC (Effective Call) *', hints: ['ec', 'effective call', 'efektif'] },
+                { key: 'oa', label: 'OA (Outlet Aktif) *', hints: ['oa', 'outlet aktif', 'active outlet'] },
+                { key: 'hk', label: 'HK (Hari Kerja Aktif) *', hints: ['hk', 'hari kerja', 'hari aktif', 'working days'] }
+            ]
+        };
+
+        const handleDragOver = (e, type) => {
+            e.preventDefault();
+            document.getElementById(`dropzone-${type}`).classList.add('dropzone-active');
+        };
+        const handleDragLeave = (e, type) => {
+            e.preventDefault();
+            document.getElementById(`dropzone-${type}`).classList.remove('dropzone-active');
+        };
+        const handleFileDrop = (e, type) => {
+            e.preventDefault();
+            document.getElementById(`dropzone-${type}`).classList.remove('dropzone-active');
+            const file = e.dataTransfer.files[0];
+            if (file) processExcelFile(file, type);
+        };
+        const handleExcelFileSelect = (e, type) => {
+            const file = e.target.files[0];
+            if (file) processExcelFile(file, type);
+            e.target.value = '';
+        };
+
+        const processExcelFile = (file, type) => {
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+                    if (!jsonRows || jsonRows.length === 0) {
+                        showToast('File Excel kosong atau tidak terbaca.', 'error');
+                        return;
+                    }
+
+                    const headers = Object.keys(jsonRows[0]);
+                    const autoMapping = {};
+                    FIELD_DEFINITIONS[type].forEach(field => {
+                        const found = headers.find(h => {
+                            const hl = h.toLowerCase().trim();
+                            return field.hints.some(hint => hl === hint || hl.includes(hint));
+                        });
+                        autoMapping[field.key] = found || '';
+                    });
+
+                    pendingUpload = {
+                        type,
+                        fileName: file.name,
+                        headers,
+                        rows: jsonRows,
+                        mapping: autoMapping
+                    };
+
+                    renderMappingPanel();
+                    showToast(`File "${file.name}" berhasil dibaca (${jsonRows.length} baris).`);
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal membaca file Excel. Pastikan format .xlsx/.xls/.csv valid.', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        };
+
+        const renderMappingPanel = () => {
+            if (!pendingUpload) return;
+            const { type, fileName, headers, rows, mapping } = pendingUpload;
+            const titles = {
+                lbp: 'Mapping File 1: LBP (Laporan Bulanan Penjualan)',
+                edi: 'Mapping File 2: EDI Outlet (Tikum, CB Master & Matriks)',
+                epr: 'Mapping File 3: EPR (CB, Call, EC, OA & Rata-rata OPT/Hari)'
+            };
+
+            document.getElementById('mappingSourceTag').textContent = `FILE ${type.toUpperCase()} • ${rows.length} BARIS`;
+            document.getElementById('mappingTitle').textContent = `${titles[type]} — ${fileName}`;
+
+            const fields = FIELD_DEFINITIONS[type];
+            document.getElementById('mappingFieldsGrid').innerHTML = fields.map(f => {
+                const options = `<option value="">-- Abaikan / Tidak Ada --</option>` +
+                    headers.map(h => `<option value="${h}" ${mapping[f.key] === h ? 'selected' : ''}>${h}</option>`).join('');
+                return `
+                    <div class="bg-slate-50 dark:bg-navy-850 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5">
+                        <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">${f.label}</label>
+                        <select onchange="updatePendingMapping('${f.key}', this.value)" class="w-full bg-white dark:bg-navy-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold">
+                            ${options}
+                        </select>
+                    </div>
+                `;
+            }).join('');
+
+            // Preview 5 rows
+            document.getElementById('mappingPreviewHead').innerHTML =
+                `<tr>${headers.map(h => `<th class="py-2 px-3 border-b border-slate-200 dark:border-slate-700 whitespace-nowrap">${h}</th>`).join('')}</tr>`;
+            document.getElementById('mappingPreviewBody').innerHTML =
+                rows.slice(0, 5).map(r => `<tr>${headers.map(h => `<td class="py-2 px-3 whitespace-nowrap">${r[h]}</td>`).join('')}</tr>`).join('');
+
+            const panel = document.getElementById('mappingPanel');
+            panel.classList.remove('hidden');
+            panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        };
+
+        const updatePendingMapping = (key, val) => {
+            if (pendingUpload) pendingUpload.mapping[key] = val;
+        };
+
+        const cancelMapping = () => {
+            pendingUpload = null;
+            document.getElementById('mappingPanel').classList.add('hidden');
+        };
+
+        // Helper: Find or create MH entry by name
+        const findOrCreateMh = (rawName, rawSkh = 'SKH UMUM') => {
+            const name = String(rawName || '').trim().toUpperCase();
+            if (!name) return null;
+            let mh = appState.mhList.find(m => m.name.toUpperCase() === name);
+            if (!mh) {
+                mh = {
+                    id: 'mh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    name,
+                    code: 'MUH-' + name.replace(/\s+/g, '').slice(0, 8),
+                    skh: String(rawSkh || 'SKH UMUM').trim().toUpperCase(),
+                    status: 'REG 2',
+                    hk: 22,
+                    edi: { cbAktif: 0, cbInactive: 0, tikum: 0 },
+                    epr: { cb: 0, call: 0, ec: 0, oa: 0 },
+                    lbp: { totalOmset: 0, latestDailyOmset: 0 },
+                    matrix: buildInitialMatrix([0,0,0,0,0,0], [0,0,0,0,0,0], 0)
+                };
+                appState.mhList.push(mh);
+            } else if (rawSkh && String(rawSkh).trim()) {
+                mh.skh = String(rawSkh).trim().toUpperCase();
+            }
+            return mh;
+        };
+
+        // Apply Mapped Excel Rows into State
+        const applyMappedExcelData = () => {
+            if (!pendingUpload) return;
+            const { type, fileName, rows, mapping } = pendingUpload;
+
+            if (type === 'lbp') {
+                const newDaily = [];
+                const mhOmsetSum = {};
+                const mhLatestDate = {};
+                const mhLatestOmset = {};
+                const mhHkMap = {};
+
+                rows.forEach(r => {
+                    const mhName = mapping.mhName ? String(r[mapping.mhName] || '').trim().toUpperCase() : '';
+                    if (!mhName) return;
+                    const skh = mapping.skh ? String(r[mapping.skh] || '').trim().toUpperCase() : '';
+                    const mh = findOrCreateMh(mhName, skh);
+                    const dateIso = mapping.date ? normalizeExcelDate(r[mapping.date]) : getTodayISO();
+                    const omset = mapping.omset ? parseCleanNumber(r[mapping.omset]) : 0;
+                    const notaCount = mapping.notaCount ? parseCleanNumber(r[mapping.notaCount]) : 0;
+                    const hkVal = mapping.hk ? parseCleanNumber(r[mapping.hk]) : 0;
+
+                    if (hkVal > 0) mhHkMap[mh.id] = hkVal;
+                    mhOmsetSum[mh.id] = (mhOmsetSum[mh.id] || 0) + omset;
+
+                    if (!mhLatestDate[mh.id] || dateIso >= mhLatestDate[mh.id]) {
+                        if (dateIso > (mhLatestDate[mh.id] || '')) {
+                            mhLatestDate[mh.id] = dateIso;
+                            mhLatestOmset[mh.id] = omset;
+                        } else {
+                            mhLatestOmset[mh.id] = (mhLatestOmset[mh.id] || 0) + omset;
+                        }
+                    }
+
+                    const dObj = new Date(dateIso);
+                    const dayNames = ['Sab', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+                    const dayStr = dayNames[dObj.getDay()] || 'Sen';
+                    const cycleStr = (dObj.getDate() % 2 === 1) ? 'Ganjil' : 'Genap';
+
+                    newDaily.push({
+                        date: dateIso,
+                        day: dayStr,
+                        cycle: cycleStr,
+                        mhName: mh.name,
+                        skh: mh.skh,
+                        omset,
+                        notaCount
+                    });
+                });
+
+                // Update each MH's LBP summary & matrix LBP omset
+                appState.mhList.forEach(mh => {
+                    if (mhOmsetSum[mh.id] !== undefined) {
+                        mh.lbp.totalOmset = mhOmsetSum[mh.id];
+                        mh.lbp.latestDailyOmset = mhLatestOmset[mh.id] || 0;
+                        if (mhHkMap[mh.id]) mh.hk = mhHkMap[mh.id];
+                    }
+                });
+                if (newDaily.length > 0) appState.lbpDailyRecords = newDaily;
+            }
+
+            if (type === 'edi') {
+                // Aggregate per MH: supports either row-per-outlet OR summary-per-MH
+                const agg = {};
+                rows.forEach(r => {
+                    const mhName = mapping.mhName ? String(r[mapping.mhName] || '').trim().toUpperCase() : '';
+                    if (!mhName) return;
+                    const skh = mapping.skh ? String(r[mapping.skh] || '').trim().toUpperCase() : '';
+                    const mh = findOrCreateMh(mhName, skh);
+                    if (!agg[mh.id]) {
+                        agg[mh.id] = {
+                            cbAktif: 0,
+                            cbInactive: 0,
+                            tikumSet: new Set(),
+                            tikumNumericSum: 0,
+                            matrix: { Ganjil: {}, Genap: {} }
+                        };
+                        CYCLES.forEach(c => DAYS.forEach(d => { agg[mh.id].matrix[c][d] = { cb: 0, tikumSet: new Set() }; }));
+                    }
+
+                    const statusRaw = mapping.status ? String(r[mapping.status] || '').toLowerCase() : 'aktif';
+                    const isInactive = statusRaw.includes('inact') || statusRaw.includes('non') || statusRaw === '0';
+                    const outletVal = mapping.outletCode ? r[mapping.outletCode] : 1;
+                    const isNumericCount = typeof outletVal === 'number' && !mapping.cycle;
+
+                    if (isNumericCount) {
+                        agg[mh.id].cbAktif += outletVal;
+                    } else {
+                        if (isInactive) agg[mh.id].cbInactive += 1;
+                        else agg[mh.id].cbAktif += 1;
+                    }
+
+                    const tikumRaw = mapping.tikum ? String(r[mapping.tikum] || '').trim() : '';
+                    if (tikumRaw) {
+                        if (/^\d+$/.test(tikumRaw) && rows.length <= appState.mhList.length * 2) {
+                            agg[mh.id].tikumNumericSum += Number(tikumRaw);
+                        } else {
+                            agg[mh.id].tikumSet.add(tikumRaw.toUpperCase());
+                        }
+                    }
+
+                    const cyc = normalizeCycle(mapping.cycle ? r[mapping.cycle] : 'Ganjil');
+                    const day = normalizeDay(mapping.day ? r[mapping.day] : 'Sen');
+                    if (!isInactive) {
+                        agg[mh.id].matrix[cyc][day].cb += isNumericCount ? outletVal : 1;
+                        if (tikumRaw) agg[mh.id].matrix[cyc][day].tikumSet.add(tikumRaw.toUpperCase());
+                    }
+                });
+
+                Object.entries(agg).forEach(([mhId, data]) => {
+                    const mh = appState.mhList.find(m => m.id === mhId);
+                    if (!mh) return;
+                    mh.edi.cbAktif = data.cbAktif;
+                    mh.edi.cbInactive = data.cbInactive;
+                    mh.edi.tikum = data.tikumSet.size > 0 ? data.tikumSet.size : data.tikumNumericSum;
+
+                    CYCLES.forEach(c => {
+                        DAYS.forEach(d => {
+                            if (!mh.matrix[c]) mh.matrix[c] = {};
+                            if (!mh.matrix[c][d]) mh.matrix[c][d] = {};
+                            mh.matrix[c][d].edi_cb = data.matrix[c][d].cb;
+                            mh.matrix[c][d].edi_tikum = data.matrix[c][d].tikumSet.size;
+                        });
+                    });
+                });
+            }
+
+            if (type === 'epr') {
+                const agg = {};
+                rows.forEach(r => {
+                    const mhName = mapping.mhName ? String(r[mapping.mhName] || '').trim().toUpperCase() : '';
+                    if (!mhName) return;
+                    const skh = mapping.skh ? String(r[mapping.skh] || '').trim().toUpperCase() : '';
+                    const mh = findOrCreateMh(mhName, skh);
+                    if (!agg[mh.id]) agg[mh.id] = { cb: 0, call: 0, ec: 0, oa: 0, hk: 0 };
+
+                    agg[mh.id].cb += mapping.cb ? parseCleanNumber(r[mapping.cb]) : 0;
+                    agg[mh.id].call += mapping.call ? parseCleanNumber(r[mapping.call]) : 0;
+                    agg[mh.id].ec += mapping.ec ? parseCleanNumber(r[mapping.ec]) : 0;
+                    agg[mh.id].oa += mapping.oa ? parseCleanNumber(r[mapping.oa]) : 0;
+                    const hkVal = mapping.hk ? parseCleanNumber(r[mapping.hk]) : 0;
+                    if (hkVal > 0) agg[mh.id].hk = hkVal;
+                });
+
+                Object.entries(agg).forEach(([mhId, d]) => {
+                    const mh = appState.mhList.find(m => m.id === mhId);
+                    if (!mh) return;
+                    mh.epr = { cb: d.cb, call: d.call, ec: d.ec, oa: d.oa };
+                    if (d.hk > 0) mh.hk = d.hk;
+
+                    // Distribute EPR Call, EC, OA proportionally across active matrix slots
+                    let totalSlots = 0;
+                    CYCLES.forEach(c => DAYS.forEach(day => { if ((mh.matrix?.[c]?.[day]?.edi_cb || 0) > 0) totalSlots++; }));
+                    const div = Math.max(1, totalSlots);
+                    CYCLES.forEach(c => DAYS.forEach(day => {
+                        if ((mh.matrix?.[c]?.[day]?.edi_cb || 0) > 0) {
+                            mh.matrix[c][day].epr_call = Math.round(d.call / div);
+                            mh.matrix[c][day].epr_ec = Math.round(d.ec / div);
+                            mh.matrix[c][day].epr_oa = Math.round(d.oa / div);
+                        }
+                    }));
+                });
+            }
+
+            appState.uploadMeta[type] = {
+                uploaded: true,
+                fileName,
+                rowCount: rows.length,
+                timestamp: getTodayISO()
+            };
+
+            saveState();
+            cancelMapping();
+            renderAll();
+            showToast(`Data ${type.toUpperCase()} berhasil diterapkan ke seluruh dashboard!`);
+        };
+
+        // ==========================================
+        // DOWNLOAD SAMPLE EXCEL TEMPLATES (.XLSX)
+        // ==========================================
+        const downloadSingleTemplate = (type) => {
+            const wb = XLSX.utils.book_new();
+            const today = getTodayISO();
+
+            if (type === 'lbp') {
+                const sampleLbp = appState.lbpDailyRecords.slice(0, 24).map(r => ({
+                    'Nama MH': r.mhName,
+                    'Area SKH': r.skh,
+                    'Tanggal': r.date,
+                    'Omset Harian': r.omset,
+                    'Jml Nota': r.notaCount,
+                    'HK': 22
+                }));
+                const ws = XLSX.utils.json_to_sheet(sampleLbp);
+                XLSX.utils.book_append_sheet(wb, ws, 'LBP_Penjualan');
+                XLSX.writeFile(wb, `Contoh_Export_LBP_${today}.xlsx`);
+            }
+
+            if (type === 'edi') {
+                const sampleEdi = [];
+                appState.mhList.slice(0, 4).forEach((mh, idx) => {
+                    DAYS.forEach((day, dIdx) => {
+                        ['Ganjil', 'Genap'].forEach((cyc, cIdx) => {
+                            for (let k = 1; k <= 3; k++) {
+                                sampleEdi.push({
+                                    'Kode Outlet': `OTL-${idx + 1}${cIdx}${dIdx}${k}`,
+                                    'Nama MH': mh.name,
+                                    'Area SKH': mh.skh,
+                                    'Kode Tikum': `TKM-${mh.name.slice(0, 3)}-${(dIdx % 4) + 1}`,
+                                    'Status': 'Aktif',
+                                    'Siklus': cyc,
+                                    'Hari': day
+                                });
+                            }
+                        });
+                    });
+                });
+                const ws = XLSX.utils.json_to_sheet(sampleEdi);
+                XLSX.utils.book_append_sheet(wb, ws, 'EDI_Outlet');
+                XLSX.writeFile(wb, `Contoh_Export_EDI_Outlet_${today}.xlsx`);
+            }
+
+            if (type === 'epr') {
+                const sampleEpr = appState.mhList.map(mh => ({
+                    'Nama MH': mh.name,
+                    'Area SKH': mh.skh,
+                    'CB EPR': mh.epr.cb,
+                    'Call': mh.epr.call,
+                    'EC': mh.epr.ec,
+                    'OA': mh.epr.oa,
+                    'HK': mh.hk
+                }));
+                const ws = XLSX.utils.json_to_sheet(sampleEpr);
+                XLSX.utils.book_append_sheet(wb, ws, 'EPR_Produktivitas');
+                XLSX.writeFile(wb, `Contoh_Export_EPR_${today}.xlsx`);
+            }
+
+            showToast(`Template Excel ${type.toUpperCase()} berhasil diunduh!`);
+        };
+
+        const downloadAllSampleTemplates = () => {
+            downloadSingleTemplate('lbp');
+            setTimeout(() => downloadSingleTemplate('edi'), 350);
+            setTimeout(() => downloadSingleTemplate('epr'), 700);
+        };
+
+        // Export Combined Rekap Workbook (.xlsx)
+        const exportFullWorkbookXlsx = () => {
+            const mhs = getFilteredMhs();
+            if (!mhs.length) return showToast('Tidak ada data untuk diexport.', 'error');
+
+            const wb = XLSX.utils.book_new();
+            const rekapRows = mhs.map(mh => {
+                const c = getMhComputed(mh);
+                return {
+                    'Nama MH': mh.name,
+                    'Kode': mh.code,
+                    'Area SKH': mh.skh,
+                    'Status': mh.status,
+                    'HK': c.hk,
+                    'CB Aktif (EDI)': c.ediCbAktif,
+                    'Tikum (EDI)': c.ediTikum,
+                    'CB (EPR)': c.eprCb,
+                    'Call (EPR)': c.eprCall,
+                    'EC (EPR)': c.eprEc,
+                    'Strike Rate EC (%)': Number(c.eprStrikeRate.toFixed(1)),
+                    'OA (EPR)': c.eprOa,
+                    'Rata-rata OPT/Hari (EPR)': Number(c.eprAvgOptPerDay.toFixed(2)),
+                    'Omset Harian Terakhir (LBP)': c.lbpLatestDaily,
+                    'Average Omset/HK (LBP)': Math.round(c.lbpAvgOmset),
+                    'Total Omset (LBP)': c.lbpTotalOmset
+                };
+            });
+
+            const wsRekap = XLSX.utils.json_to_sheet(rekapRows);
+            XLSX.utils.book_append_sheet(wb, wsRekap, 'Rekap_Gabungan_MH');
+
+            const wsLbpDaily = XLSX.utils.json_to_sheet(appState.lbpDailyRecords.map(r => ({
+                'Tanggal': r.date,
+                'Hari': r.day,
+                'Siklus': r.cycle,
+                'Nama MH': r.mhName,
+                'Area SKH': r.skh,
+                'Omset Harian (Rp)': r.omset,
+                'Jumlah Nota': r.notaCount
+            })));
+            XLSX.utils.book_append_sheet(wb, wsLbpDaily, 'Omset_Harian_LBP');
+
+            XLSX.writeFile(wb, `Rekap_Monitoring_LBP_EDI_EPR_${getTodayISO()}.xlsx`);
+            showToast('File Rekap Gabungan (.xlsx) berhasil diunduh!');
+        };
+
+        // ==========================================
+        // QUICK CELL EDIT & WHATSAPP SHARE
+        // ==========================================
+        const openCellModal = (mhId, cycle, day) => {
+            const mh = appState.mhList.find(m => m.id === mhId);
+            if (!mh) return;
+            const cell = mh.matrix?.[cycle]?.[day] || {};
+
+            document.getElementById('cellMhId').value = mhId;
+            document.getElementById('cellCycle').value = cycle;
+            document.getElementById('cellDay').value = day;
+            document.getElementById('cellModalSub').textContent = `${mh.name} • Siklus ${cycle} • Hari ${day}`;
+
+            document.getElementById('cellEdiCb').value = cell.edi_cb || 0;
+            document.getElementById('cellEdiTikum').value = cell.edi_tikum || 0;
+            document.getElementById('cellEprCall').value = cell.epr_call || 0;
+            document.getElementById('cellEprEc').value = cell.epr_ec || 0;
+            document.getElementById('cellEprOa').value = cell.epr_oa || 0;
+            document.getElementById('cellLbpOmset').value = cell.lbp_omset || 0;
+
+            document.getElementById('cellModal').classList.remove('hidden');
+        };
+
+        const handleCellSubmit = (e) => {
+            e.preventDefault();
+            const mhId = document.getElementById('cellMhId').value;
+            const cycle = document.getElementById('cellCycle').value;
+            const day = document.getElementById('cellDay').value;
+
+            const mh = appState.mhList.find(m => m.id === mhId);
+            if (mh) {
+                mh.matrix[cycle][day] = {
+                    edi_cb: Number(document.getElementById('cellEdiCb').value) || 0,
+                    edi_tikum: Number(document.getElementById('cellEdiTikum').value) || 0,
+                    epr_call: Number(document.getElementById('cellEprCall').value) || 0,
+                    epr_ec: Number(document.getElementById('cellEprEc').value) || 0,
+                    epr_oa: Number(document.getElementById('cellEprOa').value) || 0,
+                    lbp_omset: Number(document.getElementById('cellLbpOmset').value) || 0
+                };
+                saveState();
+                renderAll();
+                closeModal('cellModal');
+                showToast(`Matriks ${mh.name} (${cycle} ${day}) diperbarui!`);
+            }
+        };
+
+        const openShareWAModal = (target) => {
+            let text = '';
+            if (target === 'ALL') {
+                const mhs = getFilteredMhs();
+                let sumOmset = 0, sumCb = 0, sumTikum = 0, sumOa = 0, sumHk = 0;
+                const lines = mhs.map((mh, i) => {
+                    const c = getMhComputed(mh);
+                    sumOmset += c.lbpTotalOmset;
+                    sumCb += c.ediCbAktif;
+                    sumTikum += c.ediTikum;
+                    sumOa += c.eprOa;
+                    sumHk += c.hk;
+                    return `${i + 1}. *${mh.name}* (${mh.skh.replace('SKH ', '')})\n   • LBP: ${fmtRp(c.lbpTotalOmset)} (Avg ${fmtShortRp(c.lbpAvgOmset)}/HK)\n   • EDI: CB ${c.ediCbAktif} | Tikum ${c.ediTikum}/48\n   • EPR: Call ${c.eprCall} | EC ${c.eprEc} | OA ${c.eprOa} | OPT/Hr ${fmtDec(c.eprAvgOptPerDay, 1)}`;
+                }).join('\n');
+
+                const grandOpt = sumHk > 0 ? (sumOa / sumHk) : 0;
+                text = `*📊 MONITORING SALES (LBP, EDI & EPR)*\nTanggal: ${fmtDateID(getTodayISO())}\nTotal Omset LBP: *${fmtRp(sumOmset)}*\nTotal CB EDI: *${fmtNum(sumCb)}* | Tikum: *${fmtNum(sumTikum)}*\nTotal OA EPR: *${fmtNum(sumOa)}* | Avg OPT/Hari: *${fmtDec(grandOpt, 1)}*\n\n${lines}`;
+            } else {
+                const mh = appState.mhList.find(m => m.id === target);
+                if (!mh) return;
+                const c = getMhComputed(mh);
+                text = `*📍 LAPORAN MONITORING MH*\nNama: *${mh.name}* (${mh.status})\nArea: ${mh.skh} (HK: ${c.hk})\n\n*[LBP - Penjualan]*\n• Total Omset: *${fmtRp(c.lbpTotalOmset)}*\n• Average/HK: ${fmtRp(c.lbpAvgOmset)}\n• Harian Terakhir: ${fmtRp(c.lbpLatestDaily)}\n\n*[EDI Outlet - Master]*\n• CB Aktif: *${fmtNum(c.ediCbAktif)}* (Inactive: ${c.ediCbInactive})\n• Tikum: *${c.ediTikum} / 48*\n\n*[EPR - Produktivitas]*\n• CB EPR: ${fmtNum(c.eprCb)}\n• Call / EC: ${fmtNum(c.eprCall)} / ${fmtNum(c.eprEc)} (${c.eprStrikeRate.toFixed(1)}%)\n• OA: *${fmtNum(c.eprOa)}* | Avg OPT/Hari: *${fmtDec(c.eprAvgOptPerDay, 1)}*`;
+            }
+
+            document.getElementById('waPreviewText').value = text;
+            document.getElementById('waDirectLink').href = `https://wa.me/?text=${encodeURIComponent(text)}`;
+            document.getElementById('waModal').classList.remove('hidden');
+        };
+
+        const copyWAText = () => {
+            const ta = document.getElementById('waPreviewText');
+            ta.select();
+            document.execCommand('copy');
+            showToast('Ringkasan laporan WA disalin!');
+        };
+
+        const confirmResetData = () => {
+            openConfirm('Reset ke Data Contoh Awal?', 'Seluruh hasil upload Excel Anda akan dikembalikan ke data simulasi awal.', () => {
+                appState = createDefaultData();
+                saveState();
+                cancelMapping();
+                renderAll();
+                showToast('Data dikembalikan ke simulasi awal.', 'info');
+            });
+        };
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            loadState();
+            setMatrixMetric('edi_cb');
+            switchTab('cards');
+            renderAll();
+        });
+    </script>
+</body>
+</html>
